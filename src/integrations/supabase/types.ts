@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.18"
+    PostgrestVersion: "17.1"
   }
   public: {
     Tables: {
@@ -20,6 +20,7 @@ export type Database = {
           cycle_number: number
           float_id: string
         }
+        ComputedFields: never
         Insert: {
           cycle_id?: never
           cycle_number: number
@@ -50,6 +51,7 @@ export type Database = {
           project_name: string | null
           wmo_inst_type: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           data_centre?: string | null
@@ -83,6 +85,7 @@ export type Database = {
           temp_qc: number | null
           temperature: number | null
         }
+        ComputedFields: never
         Insert: {
           is_adjusted: boolean
           level_index: number
@@ -148,6 +151,7 @@ export type Database = {
           source_file: string
           vertical_sampling_scheme: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           cycle_id: number
@@ -217,6 +221,7 @@ export type Database = {
           status: string
           validator_ok: boolean | null
         }
+        ComputedFields: never
         Insert: {
           answer?: string | null
           answer_path?: string | null
@@ -287,6 +292,7 @@ export type Database = {
           threshold_source: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category: string
           label: string
@@ -344,17 +350,18 @@ export type Database = {
           surface_temp: number | null
           wmo_number: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "cycles_float_id_fkey"
-            columns: ["wmo_number"]
+            columns: ["float_id"]
             isOneToOne: false
             referencedRelation: "floats"
             referencedColumns: ["float_id"]
           },
           {
             foreignKeyName: "cycles_float_id_fkey"
-            columns: ["float_id"]
+            columns: ["wmo_number"]
             isOneToOne: false
             referencedRelation: "floats"
             referencedColumns: ["float_id"]
@@ -369,6 +376,7 @@ export type Database = {
           surface_salinity: number | null
           surface_temp: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       qc_flag_counts: {
@@ -380,6 +388,7 @@ export type Database = {
           psal_qc: number | null
           temp_qc: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
     }
@@ -388,10 +397,16 @@ export type Database = {
         Args: { max_rows?: number; query: string }
         Returns: Json
       }
-      floatchat_qc_summary: { Args: never; Returns: Json }
-      floatchat_refresh_summaries: { Args: never; Returns: undefined }
-      floatchat_region_summary: { Args: never; Returns: Json }
-      floatchat_stats: { Args: never; Returns: Json }
+      floatchat_qc_summary: { Args: Record<PropertyKey, never>; Returns: Json }
+      floatchat_refresh_summaries: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      floatchat_region_summary: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      floatchat_stats: { Args: Record<PropertyKey, never>; Returns: Json }
     }
     Enums: {
       [_ in never]: never
