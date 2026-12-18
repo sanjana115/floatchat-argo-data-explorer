@@ -7,10 +7,11 @@ import {
   Clock, 
   Bookmark, 
   Info, 
-  Settings 
+  Settings,
+  Activity,
 } from 'lucide-react';
 
-export type NavTab = 'explore' | 'chat' | 'analytics' | 'floats' | 'history' | 'queries' | 'about' | 'settings';
+export type NavTab = 'explore' | 'chat' | 'analytics' | 'anomaly' | 'floats' | 'history' | 'queries' | 'about' | 'settings';
 
 interface SidebarProps {
   currentTab: NavTab;
@@ -29,6 +30,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'explore' as NavTab, label: 'Explore Map', icon: Map },
     { id: 'chat' as NavTab, label: 'Ask FloatChat', icon: MessageSquare },
     { id: 'analytics' as NavTab, label: 'Analytics', icon: BarChart2 },
+    { id: 'anomaly' as NavTab, label: 'Anomaly Detection', icon: Activity },
     { id: 'floats' as NavTab, label: 'Float Profiles', icon: Layers },
     { id: 'history' as NavTab, label: 'Query History', icon: Clock },
     { id: 'queries' as NavTab, label: 'Saved Queries', icon: Bookmark },

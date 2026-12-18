@@ -11,6 +11,7 @@ import { SavedQueriesView } from './components/views/SavedQueriesView';
 import { AboutDocsView } from './components/views/AboutDocsView';
 import { SettingsView } from './components/views/SettingsView';
 import { ImportProfileModal } from './components/modals/ImportProfileModal';
+import { AnomalyDetectionView } from './components/anomaly/AnomalyDetectionView';
 import { 
   ArgoProfile, 
   DatabaseStats, 
@@ -289,6 +290,8 @@ export default function FloatChatApp() {
               ? 'Ask FloatChat AI'
               : currentTab === 'analytics'
               ? 'ARGO Fleet Analytics & Telemetry'
+              : currentTab === 'anomaly'
+              ? 'ARGO Anomaly Detection'
               : currentTab === 'floats'
               ? 'Indian Ocean Float Explorer'
               : currentTab === 'queries'
@@ -300,6 +303,8 @@ export default function FloatChatApp() {
           pageSubtitle={
             currentTab === 'chat'
               ? 'Explore ARGO observations using natural language.'
+              : currentTab === 'anomaly'
+              ? 'Inspect real ARGO measurements with your Isolation Forest service.'
               : 'Visualize floats, profiles and ocean conditions across the Indian Ocean.'
           }
           searchQuery={searchQuery}
@@ -372,6 +377,14 @@ export default function FloatChatApp() {
                 setCurrentTab('chat');
                 handleSendMessage(q);
               }}
+            />
+          )}
+
+          {currentTab === 'anomaly' && (
+            <AnomalyDetectionView
+              profiles={profiles}
+              profilesLoading={profilesLoading}
+              profilesError={profilesError}
             />
           )}
 

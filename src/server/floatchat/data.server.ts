@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { Database } from "@/integrations/supabase/types";
 import { tallyQc } from "@/lib/floatchat/qc";
+import type { AnomalyObservationFilters, AnomalyObservation } from "@/lib/floatchat/anomaly";
 
 function publicClient() {
   const url = process.env["SUPABASE_URL"];
@@ -166,4 +167,98 @@ export async function getFloatSeries(floatId: string, pressure: number, toleranc
     for (const m of data ?? []) readings.push({ ...meta.get(m.profile_id), ...m });
   }
   return { floatId, pressure, tolerance, profiles: meta.size, readings };
+}
+
+/** Load a bounded batch of complete measurements from real profiles for the anomaly service. */
+export async function getAnomalyObservations(filters: AnomalyObservationFilters) {
+  const sb = supabaseAdmin;
+  const matchingProfiles: Array<{
+    profile_id: string | null;
+    float_id: string | null;
+    cycle_number: number | null;
+    profile_time: string | null;
+    latitude: number | null;
+    longitude: number | null;
+  }> = [];
+
+  for (let from = 0; from < 5000; from += 1000) {
+    let query = sb
+      .from("map_profiles")
+      .select("profile_id, float_id, cycle_number, profile_time, latitude, longitude")
+      .eq("data_source", "real")
+      .not("profile_id", "is", null)
+      .order("profile_time", { ascending: false })
+      .order("profile_id", { ascending: true });
+    if (filters.floatId) query = query.eq("float_id", filters.floatId);
+    if (filters.cycleNumber !== undefined) query = query.eq("cycle_number", filters.cycleNumber);
+    if (filters.startDate) query = query.gte("profile_time", `${filters.startDate}T00:00:00.000Z`);
+    if (filters.endDate) query = query.lte("profile_time", `${filters.endDate}T23:59:59.999Z`);
+    if (filters.minLatitude !== undefined) query = query.gte("latitude", filters.minLatitude);
+    if (filters.maxLatitude !== undefined) query = query.lte("latitude", filters.maxLatitude);
+    if (filters.minLongitude !== undefined) query = query.gte("longitude", filters.minLongitude);
+    if (filters.maxLongitude !== undefined) query = query.lte("longitude", filters.maxLongitude);
+    const { data, error } = await query.range(from, from + 999);
+    if (error) throw new Error(error.message);
+    matchingProfiles.push(...(data ?? []));
+    if (!data || data.length < 1000) break;
+  }
+
+  const profileMeta = new Map(
+    matchingProfiles
+      .filter((profile) => profile.profile_id && profile.float_id)
+      .map((profile) => [profile.profile_id as string, profile]),
+  );
+  const profileIds = [...profileMeta.keys()];
+  const observations: AnomalyObservation[] = [];
+  const targetCount = filters.limit + 1;
+
+  for (let i = 0; i < profileIds.length && observations.length < targetCount; i += 100) {
+    const profileBatch = profileIds.slice(i, i + 100);
+    for (let from = 0; from < targetCount && observations.length < targetCount; from += 1000) {
+      const pageSize = Math.min(1000, targetCount - from);
+      const { data, error } = await sb
+        .from("measurements")
+        .select("measurement_id, profile_id, pressure, temperature, salinity")
+        .in("profile_id", profileBatch)
+        .not("pressure", "is", null)
+        .not("temperature", "is", null)
+        .not("salinity", "is", null)
+        .order("measurement_id", { ascending: true })
+        .range(from, from + pageSize - 1);
+      if (error) throw new Error(error.message);
+      for (const measurement of data ?? []) {
+        const meta = profileMeta.get(measurement.profile_id);
+        if (
+          !meta?.float_id ||
+          meta.cycle_number === null ||
+          measurement.temperature === null ||
+          measurement.salinity === null ||
+          !Number.isFinite(measurement.pressure) ||
+          !Number.isFinite(measurement.temperature) ||
+          !Number.isFinite(measurement.salinity)
+        ) continue;
+        observations.push({
+          measurement_id: measurement.measurement_id,
+          profile_id: measurement.profile_id,
+          float_id: meta.float_id,
+          cycle_number: meta.cycle_number,
+          profile_time: meta.profile_time,
+          latitude: meta.latitude,
+          longitude: meta.longitude,
+          pressure: measurement.pressure,
+          temperature: measurement.temperature,
+          salinity: measurement.salinity,
+        });
+        if (observations.length >= targetCount) break;
+      }
+      if (!data || data.length < pageSize) break;
+    }
+  }
+
+  const capped = observations.length > filters.limit;
+  return {
+    observations: observations.slice(0, filters.limit),
+    limit: filters.limit,
+    capped,
+  };
 }

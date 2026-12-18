@@ -15,6 +15,7 @@ import { Route as ApiAskRouteImport } from './routes/api/ask'
 import { Route as ApiImportProfileRouteImport } from './routes/api/import-profile'
 import { Route as ApiStatsRouteImport } from './routes/api/stats'
 import { Route as ApiTermsRouteImport } from './routes/api/terms'
+import { Route as ApiAnomalyObservationsRouteImport } from './routes/api/anomaly.observations'
 import { Route as ApiMapProfilesRouteImport } from './routes/api/map.profiles'
 import { Route as ApiProfileIdRouteImport } from './routes/api/profile.$id'
 import { Route as ApiFloatIdSeriesRouteImport } from './routes/api/float.$id.series'
@@ -50,6 +51,11 @@ const ApiTermsRoute = ApiTermsRouteImport.update({
   path: '/api/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAnomalyObservationsRoute = ApiAnomalyObservationsRouteImport.update({
+  id: '/api/anomaly/observations',
+  path: '/api/anomaly/observations',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiMapProfilesRoute = ApiMapProfilesRouteImport.update({
   id: '/api/map/profiles',
   path: '/api/map/profiles',
@@ -78,6 +84,7 @@ export interface FileRoutesByFullPath {
   '/api/import-profile': typeof ApiImportProfileRoute
   '/api/stats': typeof ApiStatsRoute
   '/api/terms': typeof ApiTermsRoute
+  '/api/anomaly/observations': typeof ApiAnomalyObservationsRoute
   '/api/map/profiles': typeof ApiMapProfilesRoute
   '/api/profile/$id': typeof ApiProfileIdRoute
   '/api/float/$id/series': typeof ApiFloatIdSeriesRoute
@@ -90,6 +97,7 @@ export interface FileRoutesByTo {
   '/api/import-profile': typeof ApiImportProfileRoute
   '/api/stats': typeof ApiStatsRoute
   '/api/terms': typeof ApiTermsRoute
+  '/api/anomaly/observations': typeof ApiAnomalyObservationsRoute
   '/api/map/profiles': typeof ApiMapProfilesRoute
   '/api/profile/$id': typeof ApiProfileIdRoute
   '/api/float/$id/series': typeof ApiFloatIdSeriesRoute
@@ -103,6 +111,7 @@ export interface FileRoutesById {
   '/api/import-profile': typeof ApiImportProfileRoute
   '/api/stats': typeof ApiStatsRoute
   '/api/terms': typeof ApiTermsRoute
+  '/api/anomaly/observations': typeof ApiAnomalyObservationsRoute
   '/api/map/profiles': typeof ApiMapProfilesRoute
   '/api/profile/$id': typeof ApiProfileIdRoute
   '/api/float/$id/series': typeof ApiFloatIdSeriesRoute
@@ -117,6 +126,7 @@ export interface FileRouteTypes {
     | '/api/import-profile'
     | '/api/stats'
     | '/api/terms'
+    | '/api/anomaly/observations'
     | '/api/map/profiles'
     | '/api/profile/$id'
     | '/api/float/$id/series'
@@ -129,6 +139,7 @@ export interface FileRouteTypes {
     | '/api/import-profile'
     | '/api/stats'
     | '/api/terms'
+    | '/api/anomaly/observations'
     | '/api/map/profiles'
     | '/api/profile/$id'
     | '/api/float/$id/series'
@@ -141,6 +152,7 @@ export interface FileRouteTypes {
     | '/api/import-profile'
     | '/api/stats'
     | '/api/terms'
+    | '/api/anomaly/observations'
     | '/api/map/profiles'
     | '/api/profile/$id'
     | '/api/float/$id/series'
@@ -154,6 +166,7 @@ export interface RootRouteChildren {
   ApiImportProfileRoute: typeof ApiImportProfileRoute
   ApiStatsRoute: typeof ApiStatsRoute
   ApiTermsRoute: typeof ApiTermsRoute
+  ApiAnomalyObservationsRoute: typeof ApiAnomalyObservationsRoute
   ApiMapProfilesRoute: typeof ApiMapProfilesRoute
   ApiProfileIdRoute: typeof ApiProfileIdRoute
   ApiFloatIdSeriesRoute: typeof ApiFloatIdSeriesRoute
@@ -204,6 +217,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiTermsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/anomaly/observations': {
+      id: '/api/anomaly/observations'
+      path: '/api/anomaly/observations'
+      fullPath: '/api/anomaly/observations'
+      preLoaderRoute: typeof ApiAnomalyObservationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/map/profiles': {
       id: '/api/map/profiles'
       path: '/api/map/profiles'
@@ -242,6 +262,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiImportProfileRoute: ApiImportProfileRoute,
   ApiStatsRoute: ApiStatsRoute,
   ApiTermsRoute: ApiTermsRoute,
+  ApiAnomalyObservationsRoute: ApiAnomalyObservationsRoute,
   ApiMapProfilesRoute: ApiMapProfilesRoute,
   ApiProfileIdRoute: ApiProfileIdRoute,
   ApiFloatIdSeriesRoute: ApiFloatIdSeriesRoute,
