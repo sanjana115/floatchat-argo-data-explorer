@@ -29,6 +29,13 @@
       "when": 1794885669390,
       "tag": "0003_restrict_argo_tables_to_server",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797958655285,
+      "tag": "0004_restrict_term_definition_reads",
+      "breakpoints": true
     }
   ]
 }

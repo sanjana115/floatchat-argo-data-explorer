@@ -1,27 +1,7 @@
-// Read endpoints for the map/dashboard. Argo tables are not readable by anon/authenticated, so these fixed,
-// read-only queries use the server-only service client; term_definitions stays on the publishable key.
-import { createClient } from "@supabase/supabase-js";
+// Read endpoints for the map/dashboard. Argo tables and term definitions are only queried from server code.
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import type { Database } from "@/integrations/supabase/types";
 import { tallyQc } from "@/lib/floatchat/qc";
 import type { AnomalyObservationFilters, AnomalyObservation } from "@/lib/floatchat/anomaly";
-
-function publicClient() {
-  const url = process.env["SUPABASE_URL"];
-  const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
-  if (!url || !key) throw new Error("Backend is not configured");
-  return createClient<Database>(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false, storage: undefined },
-    global: {
-      fetch: (input, init) => {
-        const headers = new Headers(init?.headers);
-        if (headers.get("Authorization") === `Bearer ${key}`) headers.delete("Authorization");
-        headers.set("apikey", key);
-        return fetch(input, { ...init, headers });
-      },
-    },
-  });
-}
 
 export const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -127,15 +107,6 @@ export async function getProfileDetails(profileId: string) {
     .limit(5000);
   if (mErr) throw new Error(mErr.message);
   return { profile, measurements: measurements ?? [] };
-}
-
-export async function getTerms() {
-  const { data, error } = await publicClient()
-    .from("term_definitions")
-    .select("term_id, term, category, rule_text, sql_fragment, source_note, phrases, required_tables")
-    .order("term");
-  if (error) throw new Error(error.message);
-  return data ?? [];
 }
 
 /**

@@ -10,6 +10,7 @@ import { checkAnswer, countSentences } from "@/lib/floatchat/answer";
 
 const URL = process.env["SUPABASE_URL"];
 const KEY = process.env["SUPABASE_SERVICE_ROLE_KEY"];
+const PUBLIC_KEY = process.env["SUPABASE_PUBLISHABLE_KEY"] ?? process.env["VITE_SUPABASE_PUBLISHABLE_KEY"];
 const BASE = process.env["FLOATCHAT_BASE_URL"] ?? "http://localhost:8080";
 const live = Boolean(URL && KEY);
 
@@ -65,6 +66,11 @@ describe.skipIf(!live)("read-only executor (live database)", () => {
     expect(db).toEqual(fx);
   });
 
+  it.skipIf(!URL || !PUBLIC_KEY)("public API keys cannot read term definitions", async () => {
+    const r = await fetch(`${URL}/rest/v1/term_definitions?select=term_id`, { headers: { apikey: PUBLIC_KEY! } });
+    expect(r.status).toBeGreaterThanOrEqual(400);
+  });
+
   it("rule-based fallback SQL validates and runs on real data", async () => {
     const q = "Compare salinity between the Arabian Sea and Bay of Bengal";
     const v = validateSql(buildFallbackSql(q, resolveTerms(q, TERM_DEFINITIONS)));
@@ -80,7 +86,7 @@ describe.skipIf(!live)("read-only executor (live database)", () => {
 describe.skipIf(!live)("/api/ask end-to-end (live app + LLM)", () => {
   let reachable = false;
   beforeAll(async () => {
-    reachable = await fetch(`${BASE}/api/terms`).then((r) => r.ok).catch(() => false);
+    reachable = await fetch(`${BASE}/api/stats`).then((r) => r.ok).catch(() => false);
   });
 
   const ask = async (question: string) => {

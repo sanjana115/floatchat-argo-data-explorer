@@ -14,7 +14,6 @@ import { Route as FloatchatRouteImport } from './routes/floatchat'
 import { Route as ApiAskRouteImport } from './routes/api/ask'
 import { Route as ApiImportProfileRouteImport } from './routes/api/import-profile'
 import { Route as ApiStatsRouteImport } from './routes/api/stats'
-import { Route as ApiTermsRouteImport } from './routes/api/terms'
 import { Route as ApiAnomalyObservationsRouteImport } from './routes/api/anomaly.observations'
 import { Route as ApiMapProfilesRouteImport } from './routes/api/map.profiles'
 import { Route as ApiProfileIdRouteImport } from './routes/api/profile.$id'
@@ -44,11 +43,6 @@ const ApiImportProfileRoute = ApiImportProfileRouteImport.update({
 const ApiStatsRoute = ApiStatsRouteImport.update({
   id: '/api/stats',
   path: '/api/stats',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiTermsRoute = ApiTermsRouteImport.update({
-  id: '/api/terms',
-  path: '/api/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAnomalyObservationsRoute = ApiAnomalyObservationsRouteImport.update({
@@ -83,7 +77,6 @@ export interface FileRoutesByFullPath {
   '/api/ask': typeof ApiAskRoute
   '/api/import-profile': typeof ApiImportProfileRoute
   '/api/stats': typeof ApiStatsRoute
-  '/api/terms': typeof ApiTermsRoute
   '/api/anomaly/observations': typeof ApiAnomalyObservationsRoute
   '/api/map/profiles': typeof ApiMapProfilesRoute
   '/api/profile/$id': typeof ApiProfileIdRoute
@@ -96,7 +89,6 @@ export interface FileRoutesByTo {
   '/api/ask': typeof ApiAskRoute
   '/api/import-profile': typeof ApiImportProfileRoute
   '/api/stats': typeof ApiStatsRoute
-  '/api/terms': typeof ApiTermsRoute
   '/api/anomaly/observations': typeof ApiAnomalyObservationsRoute
   '/api/map/profiles': typeof ApiMapProfilesRoute
   '/api/profile/$id': typeof ApiProfileIdRoute
@@ -110,7 +102,6 @@ export interface FileRoutesById {
   '/api/ask': typeof ApiAskRoute
   '/api/import-profile': typeof ApiImportProfileRoute
   '/api/stats': typeof ApiStatsRoute
-  '/api/terms': typeof ApiTermsRoute
   '/api/anomaly/observations': typeof ApiAnomalyObservationsRoute
   '/api/map/profiles': typeof ApiMapProfilesRoute
   '/api/profile/$id': typeof ApiProfileIdRoute
@@ -125,7 +116,6 @@ export interface FileRouteTypes {
     | '/api/ask'
     | '/api/import-profile'
     | '/api/stats'
-    | '/api/terms'
     | '/api/anomaly/observations'
     | '/api/map/profiles'
     | '/api/profile/$id'
@@ -138,7 +128,6 @@ export interface FileRouteTypes {
     | '/api/ask'
     | '/api/import-profile'
     | '/api/stats'
-    | '/api/terms'
     | '/api/anomaly/observations'
     | '/api/map/profiles'
     | '/api/profile/$id'
@@ -151,7 +140,6 @@ export interface FileRouteTypes {
     | '/api/ask'
     | '/api/import-profile'
     | '/api/stats'
-    | '/api/terms'
     | '/api/anomaly/observations'
     | '/api/map/profiles'
     | '/api/profile/$id'
@@ -165,7 +153,6 @@ export interface RootRouteChildren {
   ApiAskRoute: typeof ApiAskRoute
   ApiImportProfileRoute: typeof ApiImportProfileRoute
   ApiStatsRoute: typeof ApiStatsRoute
-  ApiTermsRoute: typeof ApiTermsRoute
   ApiAnomalyObservationsRoute: typeof ApiAnomalyObservationsRoute
   ApiMapProfilesRoute: typeof ApiMapProfilesRoute
   ApiProfileIdRoute: typeof ApiProfileIdRoute
@@ -208,13 +195,6 @@ declare module '@tanstack/react-router' {
       path: '/api/stats'
       fullPath: '/api/stats'
       preLoaderRoute: typeof ApiStatsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/terms': {
-      id: '/api/terms'
-      path: '/api/terms'
-      fullPath: '/api/terms'
-      preLoaderRoute: typeof ApiTermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/anomaly/observations': {
@@ -261,7 +241,6 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAskRoute: ApiAskRoute,
   ApiImportProfileRoute: ApiImportProfileRoute,
   ApiStatsRoute: ApiStatsRoute,
-  ApiTermsRoute: ApiTermsRoute,
   ApiAnomalyObservationsRoute: ApiAnomalyObservationsRoute,
   ApiMapProfilesRoute: ApiMapProfilesRoute,
   ApiProfileIdRoute: ApiProfileIdRoute,
