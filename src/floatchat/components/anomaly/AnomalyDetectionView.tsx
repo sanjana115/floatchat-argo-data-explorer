@@ -26,6 +26,7 @@ interface Result {
   capped: boolean;
   limit: number;
   batch_count: number;
+  matching_profile_count?: number;
 }
 interface Props {
   profiles: ArgoProfile[];
@@ -156,7 +157,7 @@ export function AnomalyDetectionView({ profiles, profilesLoading, profilesError 
               <div><h3 className="font-semibold text-[#0F2238]">Detected anomalous observations</h3><p className="text-xs text-slate-500">Showing up to 200 anomaly rows, ordered by anomaly score.</p></div>
               <CheckCircle2 className="h-5 w-5 text-teal-600" />
             </div>
-            {result.results.length ? <div className="overflow-x-auto"><table className="w-full min-w-[850px] text-left text-xs"><thead className="bg-slate-50 text-slate-500"><tr>{["Float","Cycle","Date","PRES","TEMP","PSAL","Anomaly score","Profile"].map((h) => <th key={h} className="px-3 py-3 font-semibold">{h}</th>)}</tr></thead><tbody>{result.results.map((row) => <tr key={row.measurement_id} className="border-t border-slate-100 hover:bg-slate-50"><td className="px-3 py-2 font-medium">{row.float_id}</td><td className="px-3 py-2">{row.cycle_number}</td><td className="px-3 py-2">{row.profile_time?.slice(0, 10) ?? "—"}</td><td className="px-3 py-2 tabular-nums">{row.PRES.toFixed(2)}</td><td className="px-3 py-2 tabular-nums">{row.TEMP.toFixed(3)}</td><td className="px-3 py-2 tabular-nums">{row.PSAL.toFixed(3)}</td><td className="px-3 py-2 tabular-nums text-rose-700">{row.anomaly_score.toFixed(5)}</td><td className="px-3 py-2">{row.profile_id}</td></tr>)}</tbody></table></div> : <p className="p-5 text-sm text-slate-500"><Search className="mr-2 inline h-4 w-4" />No anomalous observations were returned for this scan.</p>}
+            {result.results.some((row) => row.prediction === "Anomaly") ? <div className="overflow-x-auto"><table className="w-full min-w-[850px] text-left text-xs"><thead className="bg-slate-50 text-slate-500"><tr>{["Float","Cycle","Date","PRES","TEMP","PSAL","Anomaly score","Profile"].map((h) => <th key={h} className="px-3 py-3 font-semibold">{h}</th>)}</tr></thead><tbody>{result.results.filter((row) => row.prediction === "Anomaly").slice(0, 200).map((row) => <tr key={row.measurement_id} className="border-t border-slate-100 hover:bg-slate-50"><td className="px-3 py-2 font-medium">{row.float_id}</td><td className="px-3 py-2">{row.cycle_number}</td><td className="px-3 py-2">{row.profile_time?.slice(0, 10) ?? "—"}</td><td className="px-3 py-2 tabular-nums">{row.PRES.toFixed(2)}</td><td className="px-3 py-2 tabular-nums">{row.TEMP.toFixed(3)}</td><td className="px-3 py-2 tabular-nums">{row.PSAL.toFixed(3)}</td><td className="px-3 py-2 tabular-nums text-rose-700">{row.anomaly_score.toFixed(5)}</td><td className="px-3 py-2">{row.profile_id}</td></tr>)}</tbody></table></div> : <div className="p-5 text-sm text-slate-600"><Search className="mr-2 inline h-4 w-4" />{result.total_observations === 0 ? `No eligible measurements found. Matching real R-mode profiles: ${result.matching_profile_count ?? "unknown"}.` : "No anomalous observations were detected in this scan."}</div>}
           </section>
           <p className="text-xs text-slate-500">An anomaly is a statistically unusual combination of PRES, TEMP and PSAL according to the trained model. It is not, by itself, proof of a sensor fault or ocean event.</p>
         </>
