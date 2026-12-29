@@ -43,6 +43,9 @@ export const Route = createFileRoute("/api/anomaly/predict")({
               batch_count: 0,
               matching_profile_count: batch.matching_profile_count,
               matching_profile_modes: batch.matching_profile_modes,
+              matching_float_profile_count: batch.matching_float_profile_count,
+              matching_float_profile_modes: batch.matching_float_profile_modes,
+              available_cycle_numbers: batch.available_cycle_numbers,
             });
           }
 
@@ -81,6 +84,9 @@ export const Route = createFileRoute("/api/anomaly/predict")({
             batch_count: total ? 1 : 0,
             matching_profile_count: batch.matching_profile_count,
             matching_profile_modes: batch.matching_profile_modes,
+              matching_float_profile_count: batch.matching_float_profile_count,
+              matching_float_profile_modes: batch.matching_float_profile_modes,
+              available_cycle_numbers: batch.available_cycle_numbers,
           });
         } catch (error) {
           console.error("[Anomaly] Prediction failed:", error);
