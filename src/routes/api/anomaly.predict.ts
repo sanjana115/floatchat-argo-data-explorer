@@ -41,6 +41,7 @@ export const Route = createFileRoute("/api/anomaly/predict")({
               capped: false,
               limit: parsed.filters.limit,
               batch_count: 0,
+              matching_profile_count: batch.matching_profile_count,
             });
           }
 
@@ -77,6 +78,7 @@ export const Route = createFileRoute("/api/anomaly/predict")({
             capped: batch.capped,
             limit: batch.limit,
             batch_count: total ? 1 : 0,
+            matching_profile_count: batch.matching_profile_count,
           });
         } catch (error) {
           console.error("[Anomaly] Prediction failed:", error);
