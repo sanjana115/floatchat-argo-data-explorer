@@ -42,6 +42,7 @@ export const Route = createFileRoute("/api/anomaly/predict")({
               limit: parsed.filters.limit,
               batch_count: 0,
               matching_profile_count: batch.matching_profile_count,
+              matching_profile_modes: batch.matching_profile_modes,
             });
           }
 
@@ -79,6 +80,7 @@ export const Route = createFileRoute("/api/anomaly/predict")({
             limit: batch.limit,
             batch_count: total ? 1 : 0,
             matching_profile_count: batch.matching_profile_count,
+            matching_profile_modes: batch.matching_profile_modes,
           });
         } catch (error) {
           console.error("[Anomaly] Prediction failed:", error);
