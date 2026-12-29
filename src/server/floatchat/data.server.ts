@@ -158,7 +158,6 @@ export async function getAnomalyObservations(filters: AnomalyObservationFilters)
       .from("map_profiles")
       .select("profile_id, float_id, cycle_number, profile_time, latitude, longitude, data_mode")
       .eq("data_source", "real")
-      .eq("data_mode", "R")
       .not("profile_id", "is", null)
       .order("profile_time", { ascending: false })
       .order("profile_id", { ascending: true });
@@ -177,8 +176,14 @@ export async function getAnomalyObservations(filters: AnomalyObservationFilters)
     if (!data || data.length < 1000) break;
   }
 
+  const profileModeCounts = matchingProfiles.reduce<Record<string, number>>((counts, profile) => {
+    const mode = profile.data_mode ?? "Unknown";
+    counts[mode] = (counts[mode] ?? 0) + 1;
+    return counts;
+  }, {});
+  const rModeProfiles = matchingProfiles.filter((profile) => profile.data_mode === "R");
   const profileMeta = new Map(
-    matchingProfiles
+    rModeProfiles
       .filter((profile) => profile.profile_id && profile.float_id)
       .map((profile) => [profile.profile_id as string, profile]),
   );
@@ -240,5 +245,6 @@ export async function getAnomalyObservations(filters: AnomalyObservationFilters)
     capped,
     // Keep lightweight counts so the UI/API can explain an empty selected scan.
     matching_profile_count: profileMeta.size,
+    matching_profile_modes: profileModeCounts,
   };
 }
