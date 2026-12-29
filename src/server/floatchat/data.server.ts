@@ -238,5 +238,7 @@ export async function getAnomalyObservations(filters: AnomalyObservationFilters)
     observations: observations.slice(0, filters.limit),
     limit: filters.limit,
     capped,
+    // Keep lightweight counts so the UI/API can explain an empty selected scan.
+    matching_profile_count: profileMeta.size,
   };
 }
