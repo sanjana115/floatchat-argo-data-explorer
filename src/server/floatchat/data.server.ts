@@ -156,7 +156,7 @@ export async function getAnomalyObservations(filters: AnomalyObservationFilters)
   for (let from = 0; from < 5000; from += 1000) {
     let query = sb
       .from("map_profiles")
-      .select("profile_id, float_id, cycle_number, profile_time, latitude, longitude")
+      .select("profile_id, float_id, cycle_number, profile_time, latitude, longitude, data_mode")
       .eq("data_source", "real")
       .eq("data_mode", "R")
       .not("profile_id", "is", null)
