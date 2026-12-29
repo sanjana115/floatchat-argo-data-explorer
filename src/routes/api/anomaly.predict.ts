@@ -73,7 +73,7 @@ export const Route = createFileRoute("/api/anomaly/predict")({
             anomaly_count: anomalyCount,
             normal_count: total - anomalyCount,
             anomaly_percentage: total ? (anomalyCount / total) * 100 : 0,
-            results: results.filter((row) => row.prediction === "Anomaly").sort((a, b) => a.anomaly_score - b.anomaly_score).slice(0, 200),
+            results,
             capped: batch.capped,
             limit: batch.limit,
             batch_count: total ? 1 : 0,
