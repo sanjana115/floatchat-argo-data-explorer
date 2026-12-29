@@ -1,7 +1,7 @@
 // Read endpoints for the map/dashboard. Argo tables and term definitions are only queried from server code.
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { tallyQc } from "@/lib/floatchat/qc";
-import type { AnomalyObservationFilters, AnomalyObservation } from "@/lib/floatchat/anomaly";
+import { hasEligibleAnomalyQc, type AnomalyObservationFilters, type AnomalyObservation } from "@/lib/floatchat/anomaly";
 
 export const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -150,6 +150,7 @@ export async function getAnomalyObservations(filters: AnomalyObservationFilters)
     profile_time: string | null;
     latitude: number | null;
     longitude: number | null;
+    data_mode: string | null;
   }> = [];
 
   for (let from = 0; from < 5000; from += 1000) {
@@ -157,10 +158,12 @@ export async function getAnomalyObservations(filters: AnomalyObservationFilters)
       .from("map_profiles")
       .select("profile_id, float_id, cycle_number, profile_time, latitude, longitude")
       .eq("data_source", "real")
+      .eq("data_mode", "R")
       .not("profile_id", "is", null)
       .order("profile_time", { ascending: false })
       .order("profile_id", { ascending: true });
     if (filters.floatId) query = query.eq("float_id", filters.floatId);
+    if (filters.profileId) query = query.eq("profile_id", filters.profileId);
     if (filters.cycleNumber !== undefined) query = query.eq("cycle_number", filters.cycleNumber);
     if (filters.startDate) query = query.gte("profile_time", `${filters.startDate}T00:00:00.000Z`);
     if (filters.endDate) query = query.lte("profile_time", `${filters.endDate}T23:59:59.999Z`);
@@ -189,8 +192,11 @@ export async function getAnomalyObservations(filters: AnomalyObservationFilters)
       const pageSize = Math.min(1000, targetCount - from);
       const { data, error } = await sb
         .from("measurements")
-        .select("measurement_id, profile_id, pressure, temperature, salinity")
+        .select("measurement_id, profile_id, pressure, temperature, salinity, pres_qc, temp_qc, psal_qc")
         .in("profile_id", profileBatch)
+        .in("pres_qc", [1, 2])
+        .in("temp_qc", [1, 2])
+        .in("psal_qc", [1, 2])
         .not("pressure", "is", null)
         .not("temperature", "is", null)
         .not("salinity", "is", null)
@@ -204,6 +210,7 @@ export async function getAnomalyObservations(filters: AnomalyObservationFilters)
           meta.cycle_number === null ||
           measurement.temperature === null ||
           measurement.salinity === null ||
+          !hasEligibleAnomalyQc(measurement.pres_qc, measurement.temp_qc, measurement.psal_qc) ||
           !Number.isFinite(measurement.pressure) ||
           !Number.isFinite(measurement.temperature) ||
           !Number.isFinite(measurement.salinity)

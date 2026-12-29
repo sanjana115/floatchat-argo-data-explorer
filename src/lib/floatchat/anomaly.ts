@@ -6,6 +6,7 @@ export type AnomalyLabel = "Anomaly" | "Normal";
 export interface AnomalyObservationFilters {
   floatId?: string;
   cycleNumber?: number;
+  profileId?: string;
   startDate?: string;
   endDate?: string;
   minLatitude?: number;
@@ -51,6 +52,21 @@ export interface AnomalyResultRow extends AnomalyObservation {
   anomaly_score: number;
 }
 
+export interface AnomalyPredictionResponse {
+  total_observations: number;
+  anomaly_count: number;
+  normal_count: number;
+  anomaly_percentage: number;
+  results: AnomalyResultRow[];
+  capped: boolean;
+  limit: number;
+  batch_count: number;
+}
+
+export function hasEligibleAnomalyQc(presQc: unknown, tempQc: unknown, psalQc: unknown): boolean {
+  return [presQc, tempQc, psalQc].every((flag) => flag === 1 || flag === 2);
+}
+
 export function parseAnomalyFilters(value: unknown):
   | { ok: true; filters: AnomalyObservationFilters }
   | { ok: false; error: string } {
@@ -66,6 +82,14 @@ export function parseAnomalyFilters(value: unknown):
       return { ok: false, error: "Float ID contains unsupported characters." };
     }
     filters.floatId = floatId.trim();
+  }
+
+  const profileId = input["profileId"];
+  if (profileId !== undefined && profileId !== "") {
+    if (typeof profileId !== "string" || !/^[A-Za-z0-9_-]{1,80}$/.test(profileId.trim())) {
+      return { ok: false, error: "Profile ID contains unsupported characters." };
+    }
+    filters.profileId = profileId.trim();
   }
 
   const cycleNumber = input["cycleNumber"];
@@ -225,4 +249,101 @@ export function parseAnomalyResponse(value: unknown, expectedCount: number): Ano
     throw new Error("The anomaly service counts did not match its result rows.");
   }
   return { total_observations: total, anomaly_count: anomalies, normal_count: normals, results };
+}
+
+export function matchAnomalyResults(
+  observations: AnomalyObservation[],
+  response: AnomalyModelResponse,
+): AnomalyResultRow[] {
+  if (observations.length !== response.results.length) {
+    throw new Error("The anomaly service response did not match the submitted observations.");
+  }
+  return observations.map((observation, index) => {
+    const prediction = response.results[index];
+    if (
+      !prediction ||
+      prediction.PRES !== observation.pressure ||
+      prediction.TEMP !== observation.temperature ||
+      prediction.PSAL !== observation.salinity
+    ) {
+      throw new Error("The anomaly service did not echo the submitted values in the original order.");
+    }
+    return { ...observation, ...prediction };
+  });
+}
+
+export function parseAnomalyPredictionResponse(value: unknown): AnomalyPredictionResponse {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("The prediction response could not be verified.");
+  }
+  const input = value as Record<string, unknown>;
+  const total = input["total_observations"];
+  const anomalies = input["anomaly_count"];
+  const normals = input["normal_count"];
+  const percentage = input["anomaly_percentage"];
+  const results = input["results"];
+  const capped = input["capped"];
+  const limit = input["limit"];
+  const batchCount = input["batch_count"];
+  if (
+    typeof total !== "number" || !Number.isInteger(total) || total < 0 ||
+    typeof anomalies !== "number" || !Number.isInteger(anomalies) || anomalies < 0 ||
+    typeof normals !== "number" || !Number.isInteger(normals) || normals < 0 || anomalies + normals !== total ||
+    typeof percentage !== "number" || !Number.isFinite(percentage) ||
+    typeof capped !== "boolean" || typeof limit !== "number" || !ANOMALY_LIMITS.includes(limit as (typeof ANOMALY_LIMITS)[number]) ||
+    typeof batchCount !== "number" || !Number.isInteger(batchCount) || batchCount < 0 ||
+    !Array.isArray(results) || results.length !== total
+  ) {
+    throw new Error("The prediction response could not be verified.");
+  }
+  const parsedRows: AnomalyResultRow[] = [];
+  for (const raw of results) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      throw new Error("The prediction response contained an invalid observation.");
+    }
+    const row = raw as Record<string, unknown>;
+    const numericKeys = ["measurement_id", "cycle_number", "pressure", "temperature", "salinity", "PRES", "TEMP", "PSAL", "anomaly_score"] as const;
+    if (
+      numericKeys.some((key) => typeof row[key] !== "number" || !Number.isFinite(row[key])) ||
+      typeof row["profile_id"] !== "string" || typeof row["float_id"] !== "string" ||
+      (row["profile_time"] !== null && typeof row["profile_time"] !== "string") ||
+      (row["latitude"] !== null && (typeof row["latitude"] !== "number" || !Number.isFinite(row["latitude"]))) ||
+      (row["longitude"] !== null && (typeof row["longitude"] !== "number" || !Number.isFinite(row["longitude"]))) ||
+      (row["prediction"] !== "Anomaly" && row["prediction"] !== "Normal")
+    ) {
+      throw new Error("The prediction response contained an invalid observation.");
+    }
+    parsedRows.push({
+      measurement_id: row["measurement_id"] as number,
+      profile_id: row["profile_id"],
+      float_id: row["float_id"],
+      cycle_number: row["cycle_number"] as number,
+      profile_time: row["profile_time"],
+      latitude: row["latitude"],
+      longitude: row["longitude"],
+      pressure: row["pressure"] as number,
+      temperature: row["temperature"] as number,
+      salinity: row["salinity"] as number,
+      PRES: row["PRES"] as number,
+      TEMP: row["TEMP"] as number,
+      PSAL: row["PSAL"] as number,
+      prediction: row["prediction"],
+      anomaly_score: row["anomaly_score"] as number,
+    });
+  }
+  const actualAnomalyCount = parsedRows.filter((row) => row.prediction === "Anomaly").length;
+  const expectedPercentage = total === 0 ? 0 : (actualAnomalyCount / total) * 100;
+  if (actualAnomalyCount !== anomalies || Math.abs(expectedPercentage - percentage) > 0.011) {
+    throw new Error("The prediction summary did not match its result rows.");
+  }
+  return {
+    total_observations: total,
+    anomaly_count: anomalies,
+    normal_count: normals,
+    anomaly_percentage: percentage,
+    results: parsedRows,
+    capped,
+    limit,
+    batch_count: batchCount,
+  };
 }
