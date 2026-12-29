@@ -177,11 +177,19 @@ export async function getAnomalyObservations(filters: AnomalyObservationFilters)
 
   // Compare cycle numbers after retrieval so numeric/string representations in
   // the profile view cannot cause a valid cycle to be silently missed.
+  const availableCycleNumbers = [...new Set(
+    matchingProfiles.map((profile) => profile.cycle_number).filter((cycle): cycle is number => cycle !== null),
+  )].sort((a, b) => a - b);
   const cycleMatchedProfiles = filters.cycleNumber === undefined
     ? matchingProfiles
     : matchingProfiles.filter((profile) => String(profile.cycle_number) === String(filters.cycleNumber));
 
   const profileModeCounts = cycleMatchedProfiles.reduce<Record<string, number>>((counts, profile) => {
+    const mode = profile.data_mode ?? "Unknown";
+    counts[mode] = (counts[mode] ?? 0) + 1;
+    return counts;
+  }, {});
+  const allFloatProfileModeCounts = matchingProfiles.reduce<Record<string, number>>((counts, profile) => {
     const mode = profile.data_mode ?? "Unknown";
     counts[mode] = (counts[mode] ?? 0) + 1;
     return counts;
@@ -251,5 +259,8 @@ export async function getAnomalyObservations(filters: AnomalyObservationFilters)
     // Keep lightweight counts so the UI/API can explain an empty selected scan.
     matching_profile_count: profileMeta.size,
     matching_profile_modes: profileModeCounts,
+    matching_float_profile_count: matchingProfiles.length,
+    matching_float_profile_modes: allFloatProfileModeCounts,
+    available_cycle_numbers: availableCycleNumbers,
   };
 }
