@@ -57,6 +57,7 @@ interface OceanMapProps {
   profiles: ArgoProfile[];
   selectedProfile: ArgoProfile | null;
   onSelectProfile: (profile: ArgoProfile) => void;
+  onClearSelectedProfile: () => void;
   selectedBasin: string;
   onSelectBasin: (basin: string) => void;
   selectedFloatTrack: FloatTrackPoint[] | null;
@@ -73,6 +74,7 @@ export const OceanMap: React.FC<OceanMapProps> = ({
   profiles,
   selectedProfile,
   onSelectProfile,
+  onClearSelectedProfile,
   selectedBasin,
   onSelectBasin,
   selectedFloatTrack,
@@ -174,6 +176,7 @@ export const OceanMap: React.FC<OceanMapProps> = ({
       resizeObserver.observe(mapContainerRef.current);
     }
 
+    map.on('click', onClearSelectedProfile);
     mapInstanceRef.current = map;
 
     return () => {
@@ -264,7 +267,7 @@ export const OceanMap: React.FC<OceanMapProps> = ({
         iconAnchor: [9, 9],
       });
 
-      const marker = L.marker([p.latitude, p.longitude], { icon: dotIcon });
+      const marker = L.marker([p.latitude, p.longitude], { icon: dotIcon, bubblingMouseEvents: false });
 
       marker.on('click', () => {
         onSelectProfile(p);
