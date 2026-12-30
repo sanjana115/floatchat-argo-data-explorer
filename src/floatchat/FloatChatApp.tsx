@@ -326,6 +326,11 @@ export default function FloatChatApp() {
                     setSelectedProfile(p);
                     setActiveHighlightedFloatId(p.wmo_number);
                   }}
+                  onClearSelectedProfile={() => {
+                    setSelectedProfile(null);
+                    setSelectedFloatTrack(null);
+                    setActiveHighlightedFloatId(null);
+                  }}
                   selectedBasin={selectedBasin}
                   onSelectBasin={setSelectedBasin}
                   selectedFloatTrack={selectedFloatTrack}
