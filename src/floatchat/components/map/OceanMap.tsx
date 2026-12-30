@@ -90,7 +90,6 @@ export const OceanMap: React.FC<OceanMapProps> = ({
   const trackPointsLayerRef = useRef<L.LayerGroup | null>(null);
 
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [selectedTrackPoint, setSelectedTrackPoint] = useState<FloatTrackPoint | null>(null);
   const [isLegendVisible, setIsLegendVisible] = useState(false);
 
   // Initialize Leaflet Map
@@ -327,47 +326,28 @@ export const OceanMap: React.FC<OceanMapProps> = ({
       trackPointsLayerRef.current = null;
     }
 
-    setSelectedTrackPoint(null);
-    if (selectedFloatTrack && selectedFloatTrack.length > 0) {
-      const orderedTrack = [...selectedFloatTrack].sort((a, b) => {
-        const cycleOrder = a.cycle_number - b.cycle_number;
-        return cycleOrder || new Date(a.profile_time || a.cycle_date).getTime() - new Date(b.profile_time || b.cycle_date).getTime();
-      });
-      const latlngs: [number, number][] = orderedTrack.map((pt) => [pt.latitude, pt.longitude]);
+    if (selectedFloatTrack && selectedFloatTrack.length > 1) {
+      const latlngs: [number, number][] = selectedFloatTrack.map((pt) => [pt.latitude, pt.longitude]);
 
-      if (orderedTrack.length > 1) {
-        const polyline = L.polyline(latlngs, {
-          color: '#0D7377',
-          weight: 2.5,
-          opacity: 0.9,
-          dashArray: '5, 5',
-        }).addTo(map);
-        trackLayerRef.current = polyline;
-      }
+      const polyline = L.polyline(latlngs, {
+        color: '#0D7377',
+        weight: 2.5,
+        opacity: 0.85,
+        dashArray: '4, 4',
+      }).addTo(map);
+
+      trackLayerRef.current = polyline;
 
       const pointsGroup = L.layerGroup().addTo(map);
-      orderedTrack.forEach((pt, index) => {
-        const isStart = index === 0;
-        const isLatest = index === orderedTrack.length - 1;
+      selectedFloatTrack.forEach((pt) => {
         const circle = L.circleMarker([pt.latitude, pt.longitude], {
-          radius: isLatest ? 7 : isStart ? 6 : 4,
-          fillColor: isLatest ? '#F97316' : isStart ? '#0D7377' : '#FFFFFF',
-          color: isLatest ? '#FFFFFF' : '#0D7377',
-          weight: isLatest || isStart ? 2.5 : 1.8,
+          radius: 3,
+          fillColor: '#FFFFFF',
+          color: '#0D7377',
+          weight: 2,
           opacity: 1,
           fillOpacity: 1,
         });
-        circle.bindPopup(
-          `<div style="font-family:system-ui,sans-serif;font-size:12px;min-width:150px;">
-            <strong>${isStart ? 'Start position' : isLatest ? 'Latest recorded position' : 'Trajectory position'}</strong>
-            <div>Cycle: ${pt.cycle_number}</div>
-            <div>Date: ${(pt.profile_time || pt.cycle_date || '').slice(0, 10) || 'Unknown'}</div>
-            <div>Latitude: ${fmtLat(pt.latitude)}</div>
-            <div>Longitude: ${fmtLon(pt.longitude)}</div>
-            <div>Mode: ${MODE_LABEL[pt.data_mode] ?? pt.data_mode}</div>
-          </div>`
-        );
-        circle.on('click', () => setSelectedTrackPoint(pt));
         pointsGroup.addLayer(circle);
       });
       trackPointsLayerRef.current = pointsGroup;
@@ -410,24 +390,6 @@ export const OceanMap: React.FC<OceanMapProps> = ({
             <span>Date</span><strong className="text-[#0F2238]">{selectedProfile.profile_time ? selectedProfile.profile_time.split('T')[0] : 'Unknown'}</strong>
             <span>Position QC</span><strong className="text-[#0F2238]">{selectedProfile.position_qc ?? 'Unknown'}</strong>
           </div>
-          {selectedFloatTrack && selectedFloatTrack.length > 0 && (() => {
-            const ordered = [...selectedFloatTrack].sort((a, b) => a.cycle_number - b.cycle_number);
-            const first = ordered[0];
-            const latest = ordered[ordered.length - 1];
-            return (
-              <div className="mt-3 pt-2 border-t border-[#E2EEF5] text-[10px] text-[#475569] space-y-1">
-                <div className="font-semibold text-[#0F2238]">Recorded trajectory · {ordered.length} positions</div>
-                <div>First: cycle {first.cycle_number} · {(first.profile_time || first.cycle_date || '').slice(0, 10)}</div>
-                <div>Latest: cycle {latest.cycle_number} · {(latest.profile_time || latest.cycle_date || '').slice(0, 10)}</div>
-                {selectedTrackPoint && (
-                  <div className="mt-2 rounded-lg bg-[#F0F9F8] p-2 text-[#0F5F5D]">
-                    Selected cycle {selectedTrackPoint.cycle_number}: {fmtLat(selectedTrackPoint.latitude)}, {fmtLon(selectedTrackPoint.longitude)}
-                  </div>
-                )}
-                <div className="text-[#64748B]">Select a point on the line to inspect its recorded position.</div>
-              </div>
-            );
-          })()}
           <button onClick={() => onInspectFloatProfile(selectedProfile.profile_id)} className="mt-3 w-full rounded-lg bg-[#0D7377] hover:bg-[#0B6266] text-white text-xs font-semibold py-2 transition-colors">Inspect profile measurements</button>
         </div>
       )}
