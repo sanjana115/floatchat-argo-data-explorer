@@ -94,6 +94,23 @@ export const OceanMap: React.FC<OceanMapProps> = ({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isLegendVisible, setIsLegendVisible] = useState(false);
 
+  // Dismiss the selected-float panel when the user clicks anywhere outside
+  // the panel or a float marker (including other controls and tabs).
+  useEffect(() => {
+    if (!selectedProfile) return;
+
+    const handleOutsidePointerDown = (event: PointerEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (!target) return;
+      if (target.closest('[data-float-details-panel]')) return;
+      if (target.closest('.leaflet-marker-icon')) return;
+      onClearSelectedProfile();
+    };
+
+    document.addEventListener('pointerdown', handleOutsidePointerDown);
+    return () => document.removeEventListener('pointerdown', handleOutsidePointerDown);
+  }, [selectedProfile, onClearSelectedProfile]);
+
   // Initialize Leaflet Map
   useEffect(() => {
     if (!mapContainerRef.current) return;
@@ -378,7 +395,7 @@ export const OceanMap: React.FC<OceanMapProps> = ({
       }`}
     >
       {selectedProfile && (
-        <div className="absolute top-4 left-4 z-[1000] w-64 max-w-[calc(100%-6rem)] bg-white/95 backdrop-blur-sm rounded-xl border border-[#DCE8EE] shadow-sm p-3">
+        <div data-float-details-panel className="absolute top-4 left-4 z-[1000] w-64 max-w-[calc(100%-6rem)] bg-white/95 backdrop-blur-sm rounded-xl border border-[#DCE8EE] shadow-sm p-3">
           <div className="flex items-start justify-between gap-2">
             <div>
               <div className="text-[10px] uppercase tracking-wide text-[#64748B]">Selected ARGO profile</div>
