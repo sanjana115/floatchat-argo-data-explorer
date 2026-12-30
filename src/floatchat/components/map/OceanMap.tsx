@@ -102,7 +102,7 @@ export const OceanMap: React.FC<OceanMapProps> = ({
   const [showContours, setShowContours] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showLegendInfo, setShowLegendInfo] = useState(false);
-  const [isLegendVisible, setIsLegendVisible] = useState(true);
+  const [isLegendVisible, setIsLegendVisible] = useState(false);
 
   // Initialize Leaflet Map
   useEffect(() => {
@@ -422,7 +422,7 @@ export const OceanMap: React.FC<OceanMapProps> = ({
 
   return (
     <div
-      className={`relative w-full flex-1 min-h-[500px] lg:min-h-[540px] h-full bg-[#D4EBF5] rounded-3xl overflow-hidden border border-[#D5E6F0] shadow-xs select-none transition-all ${
+      className={`relative w-full flex-1 min-h-[420px] lg:min-h-[460px] h-full bg-[#D4EBF5] rounded-3xl overflow-hidden border border-[#D5E6F0] shadow-xs select-none transition-all ${
         isFullscreen ? 'fixed inset-4 z-50 shadow-2xl h-auto' : ''
       }`}
     >
@@ -498,16 +498,6 @@ export const OceanMap: React.FC<OceanMapProps> = ({
           {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
         </button>
 
-        {/* Contours Toggle */}
-        <button
-          onClick={toggleContours}
-          className={`p-2 rounded-xl transition-colors ${
-            showContours ? 'text-[#0D7377] bg-[#E1F5F0]' : 'hover:bg-[#F3FAF9]'
-          }`}
-          title="Toggle Depth Contours"
-        >
-          <Waves className="w-4 h-4" />
-        </button>
       </div>
 
       {/* 3. Bottom-Left Scale Bar (Exact Match to Image 2) */}
