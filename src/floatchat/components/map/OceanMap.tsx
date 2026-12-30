@@ -99,8 +99,8 @@ export const OceanMap: React.FC<OceanMapProps> = ({
 
     // Center on Indian Ocean as shown in Image 2
     const map = L.map(mapContainerRef.current, {
-      center: [2.0, 78.0],
-      zoom: 4,
+      center: [15, 0],
+      zoom: 2,
       minZoom: 2,
       maxZoom: 9,
       zoomControl: false,
@@ -364,7 +364,7 @@ export const OceanMap: React.FC<OceanMapProps> = ({
   };
 
   const handleRecenter = () => {
-    mapInstanceRef.current?.flyTo([2.0, 78.0], 4, { duration: 1 });
+    mapInstanceRef.current?.flyTo([15, 0], 2, { duration: 1 });
     onSelectBasin('all');
   };
 
