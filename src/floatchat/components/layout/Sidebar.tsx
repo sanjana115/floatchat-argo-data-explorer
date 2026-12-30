@@ -1,7 +1,7 @@
 import React from 'react';
-import { Map, MessageSquare, BarChart2, Layers, Activity, Bookmark, Info, Settings } from 'lucide-react';
+import { Map, MessageSquare, BarChart2, Activity, Bookmark, Info, Settings } from 'lucide-react';
 
-export type NavTab = 'explore' | 'chat' | 'analytics' | 'anomaly' | 'floats' | 'history' | 'queries' | 'about' | 'settings';
+export type NavTab = 'explore' | 'chat' | 'analytics' | 'anomaly' | 'history' | 'queries' | 'about' | 'settings';
 
 interface SidebarProps {
   currentTab: NavTab;
@@ -12,7 +12,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onTabChange }) => 
   const primary = [
     { id: 'explore' as NavTab, label: 'Explore map', icon: Map },
     { id: 'chat' as NavTab, label: 'Ask FloatChat', icon: MessageSquare },
-    { id: 'floats' as NavTab, label: 'Float profiles', icon: Layers },
     { id: 'analytics' as NavTab, label: 'Analytics', icon: BarChart2 },
     { id: 'anomaly' as NavTab, label: 'Anomaly detection', icon: Activity },
   ];
