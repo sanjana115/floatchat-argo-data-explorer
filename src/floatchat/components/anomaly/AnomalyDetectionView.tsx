@@ -16,6 +16,10 @@ interface ResultRow {
   PSAL: number;
   prediction: "Anomaly" | "Normal";
   anomaly_score: number;
+  data_mode?: string | null;
+  pres_qc?: number | null;
+  temp_qc?: number | null;
+  psal_qc?: number | null;
 }
 interface Result {
   total_observations: number;
@@ -48,6 +52,25 @@ export function AnomalyDetectionView({ profiles, profilesLoading, profilesError 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<Result | null>(null);
+
+  const profileRows = result ? (() => {
+    const grouped = new Map<string, { profile_id: string; float_id: string; cycle_number: number; profile_time: string | null; data_mode: string | null; flagged: ResultRow[] }>();
+    for (const row of result.results) {
+      if (row.prediction !== "Anomaly") continue;
+      const key = row.profile_id || `${row.float_id}-${row.cycle_number}`;
+      const current = grouped.get(key);
+      if (current) current.flagged.push(row);
+      else grouped.set(key, { profile_id: row.profile_id, float_id: row.float_id, cycle_number: row.cycle_number, profile_time: row.profile_time, data_mode: row.data_mode ?? null, flagged: [row] });
+    }
+    return [...grouped.values()].map((profile) => ({
+      ...profile,
+      flaggedLevels: profile.flagged.length,
+      minPres: Math.min(...profile.flagged.map((row) => row.PRES)),
+      maxPres: Math.max(...profile.flagged.map((row) => row.PRES)),
+      worstScore: Math.min(...profile.flagged.map((row) => row.anomaly_score)),
+      qcFlags: [...new Set(profile.flagged.flatMap((row) => [row.pres_qc, row.temp_qc, row.psal_qc]).filter((flag): flag is number => typeof flag === "number"))].sort().join(", ") || "—",
+    })).sort((a, b) => a.worstScore - b.worstScore);
+  })() : [];
 
   const uniqueFloats = [...new Set(profiles.filter((p) => p.data_source === "real" && p.data_mode === "R").map((p) => p.float_id))].sort();
 
@@ -147,23 +170,24 @@ export function AnomalyDetectionView({ profiles, profilesLoading, profilesError 
 
       {result && (
         <>
-          <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             {[
               ["Analysed observations", result.total_observations.toLocaleString()],
               ["Anomalies detected", result.anomaly_count.toLocaleString()],
               ["Normal observations", result.normal_count.toLocaleString()],
               ["Anomaly rate", `${result.anomaly_percentage.toFixed(2)}%`],
+              ["Profiles affected", profileRows.length.toLocaleString()],
             ].map(([label, value]) => <div key={label} className="rounded-xl border border-[#D7E8F0] bg-white p-4 shadow-sm"><p className="text-xs font-medium text-slate-500">{label}</p><p className="mt-1 text-2xl font-bold tabular-nums text-[#0F2238]">{value}</p></div>)}
           </section>
           {result.capped && <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900"><AlertTriangle className="mr-1 inline h-4 w-4" />The scan reached its configured limit. These results are partial, not a complete dataset analysis.</div>}
           <section className="overflow-hidden rounded-2xl border border-[#D7E8F0] bg-white shadow-sm">
             <div className="flex items-center justify-between border-b border-slate-100 p-4">
-              <div><h3 className="font-semibold text-[#0F2238]">Detected anomalous observations</h3><p className="text-xs text-slate-500">Showing up to 200 anomaly rows, ordered by anomaly score.</p></div>
+              <div><h3 className="font-semibold text-[#0F2238]">Profiles with anomalous observations</h3><p className="text-xs text-slate-500">One row per affected profile, sorted by most negative anomaly score.</p></div>
               <CheckCircle2 className="h-5 w-5 text-teal-600" />
             </div>
-            {result.results.some((row) => row.prediction === "Anomaly") ? <div className="overflow-x-auto"><table className="w-full min-w-[850px] text-left text-xs"><thead className="bg-slate-50 text-slate-500"><tr>{["Float","Cycle","Date","PRES","TEMP","PSAL","Anomaly score","Profile"].map((h) => <th key={h} className="px-3 py-3 font-semibold">{h}</th>)}</tr></thead><tbody>{result.results.filter((row) => row.prediction === "Anomaly").slice(0, 200).map((row) => <tr key={row.measurement_id} className="border-t border-slate-100 hover:bg-slate-50"><td className="px-3 py-2 font-medium">{row.float_id}</td><td className="px-3 py-2">{row.cycle_number}</td><td className="px-3 py-2">{row.profile_time?.slice(0, 10) ?? "—"}</td><td className="px-3 py-2 tabular-nums">{row.PRES.toFixed(2)}</td><td className="px-3 py-2 tabular-nums">{row.TEMP.toFixed(3)}</td><td className="px-3 py-2 tabular-nums">{row.PSAL.toFixed(3)}</td><td className="px-3 py-2 tabular-nums text-rose-700">{row.anomaly_score.toFixed(5)}</td><td className="px-3 py-2">{row.profile_id}</td></tr>)}</tbody></table></div> : <div className="p-5 text-sm text-slate-600"><Search className="mr-2 inline h-4 w-4" />{result.total_observations === 0 ? `No eligible measurements found. Float profiles found: ${result.matching_float_profile_count ?? 0} (${Object.entries(result.matching_float_profile_modes ?? {}).map(([mode, count]) => `${mode}: ${count}`).join(", ") || "no mode data"}). Available cycles: ${(result.available_cycle_numbers ?? []).join(", ") || "none"}.` : "No anomalous observations were detected in this scan."}</div>}
+            {profileRows.length > 0 ? <div className="overflow-x-auto"><table className="w-full min-w-[850px] text-left text-xs"><thead className="bg-slate-50 text-slate-500"><tr>{["Float","Cycle","Date","Flagged levels","Depth range (PRES)","Worst score","Data mode","Argo QC flags"].map((h) => <th key={h} className="px-3 py-3 font-semibold">{h}</th>)}</tr></thead><tbody>{profileRows.map((profile) => <tr key={profile.profile_id} className="border-t border-slate-100 hover:bg-slate-50"><td className="px-3 py-2 font-medium">{profile.float_id}</td><td className="px-3 py-2">{profile.cycle_number}</td><td className="px-3 py-2">{profile.profile_time?.slice(0, 10) ?? "—"}</td><td className="px-3 py-2 tabular-nums">{profile.flaggedLevels}</td><td className="px-3 py-2 tabular-nums">{profile.minPres.toFixed(2)}–{profile.maxPres.toFixed(2)}</td><td className="px-3 py-2 tabular-nums text-rose-700">{profile.worstScore.toFixed(5)}</td><td className="px-3 py-2">{profile.data_mode ?? "—"}</td><td className="px-3 py-2">{profile.qcFlags}</td></tr>)}</tbody></table></div> : <div className="p-5 text-sm text-slate-600"><Search className="mr-2 inline h-4 w-4" />{result.total_observations === 0 ? `No eligible measurements found. Float profiles found: ${result.matching_float_profile_count ?? 0} (${Object.entries(result.matching_float_profile_modes ?? {}).map(([mode, count]) => `${mode}: ${count}`).join(", ") || "no mode data"}). Available cycles: ${(result.available_cycle_numbers ?? []).join(", ") || "none"}.` : "No anomalous observations were detected in this scan."}</div>}
           </section>
-          <p className="text-xs text-slate-500">An anomaly is a statistically unusual combination of PRES, TEMP and PSAL according to the trained model. It is not, by itself, proof of a sensor fault or ocean event.</p>
+          <p className="text-xs text-slate-500">Flagged observations are statistically unusual relative to this dataset. This is not confirmed sensor error; real extreme ocean conditions can also be flagged.</p>
         </>
       )}
     </div>
