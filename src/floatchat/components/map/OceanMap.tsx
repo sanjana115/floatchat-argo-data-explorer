@@ -2,26 +2,18 @@ import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import { 
   Map as MapIcon, 
-  Layers, 
   Plus, 
   Minus, 
   Crosshair, 
   Maximize2, 
   Minimize2, 
-  Info,
-  Waves,
-  Activity,
-  MapPin,
   AlertTriangle,
   RefreshCw,
   Loader2,
   SearchX
 } from 'lucide-react';
 import { ArgoProfile, FloatTrackPoint } from '../../types/argo';
-import { 
-  INDIAN_OCEAN_BATHYMETRY, 
-  MAP_TYPOGRAPHY_LABELS,
-} from '../../data/indianOceanGeography';
+import { MAP_TYPOGRAPHY_LABELS } from '../../data/indianOceanGeography';
 
 const CLUSTER_CELL_DEG = 10;
 const CLUSTER_MIN_FLOATS = 5;
@@ -93,15 +85,11 @@ export const OceanMap: React.FC<OceanMapProps> = ({
 }) => {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
-  const bathymetryLayerRef = useRef<L.LayerGroup | null>(null);
   const clustersLayerRef = useRef<L.LayerGroup | null>(null);
   const trackLayerRef = useRef<L.Polyline | null>(null);
   const trackPointsLayerRef = useRef<L.LayerGroup | null>(null);
 
-  const [activeLayerMode, setActiveLayerMode] = useState<'map' | 'layers'>('map');
-  const [showContours, setShowContours] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [showLegendInfo, setShowLegendInfo] = useState(false);
   const [isLegendVisible, setIsLegendVisible] = useState(false);
 
   // Initialize Leaflet Map
@@ -133,36 +121,7 @@ export const OceanMap: React.FC<OceanMapProps> = ({
       }
     ).addTo(map);
 
-    // 1. Add Visible Depth Contours & Isobath Labels (-1,000, -2,000, -3,000, -5,000, -7,000)
-    const bathyGroup = L.layerGroup().addTo(map);
-    bathymetryLayerRef.current = bathyGroup;
-
-    INDIAN_OCEAN_BATHYMETRY.forEach((feat) => {
-      // Contour polyline
-      const polyline = L.polyline(feat.coordinates, {
-        color: '#0284C7',
-        weight: 1.1,
-        opacity: 0.45,
-        smoothFactor: 1.5,
-      });
-      bathyGroup.addLayer(polyline);
-
-      // Depth number label along contour (Image 2 style: -1,000, -2,000, -3,000, -5,000)
-      const midIdx = Math.floor(feat.coordinates.length * 0.45);
-      const labelCoord = feat.coordinates[midIdx];
-      
-      const labelIcon = L.divIcon({
-        className: 'depth-contour-badge',
-        html: `<span style="font-family: system-ui, -apple-system, sans-serif; font-size: 10px; font-weight: 600; color: #0284C7; opacity: 0.75; letter-spacing: 0.02em; pointer-events: none; text-shadow: 0 1px 2px rgba(255,255,255,0.8);">${feat.depthLabel}</span>`,
-        iconSize: [40, 14],
-        iconAnchor: [20, 7],
-      });
-      if (!labelCoord) return;
-      const labelMarker = L.marker(labelCoord, { icon: labelIcon, interactive: false });
-      bathyGroup.addLayer(labelMarker);
-    });
-
-    // 3. Map Typography Labels (INDIA, AUSTRALIA, ARABIAN SEA, BAY OF BENGAL, INDIAN OCEAN)
+    // Map Typography Labels (INDIA, AUSTRALIA, ARABIAN SEA, BAY OF BENGAL, INDIAN OCEAN)
     const typoGroup = L.layerGroup().addTo(map);
 
     MAP_TYPOGRAPHY_LABELS.forEach((lbl) => {
@@ -409,55 +368,33 @@ export const OceanMap: React.FC<OceanMapProps> = ({
     onSelectBasin('all');
   };
 
-  const toggleContours = () => {
-    setShowContours(!showContours);
-    if (bathymetryLayerRef.current && mapInstanceRef.current) {
-      if (showContours) {
-        mapInstanceRef.current.removeLayer(bathymetryLayerRef.current);
-      } else {
-        mapInstanceRef.current.addLayer(bathymetryLayerRef.current);
-      }
-    }
-  };
-
   return (
     <div
       className={`relative w-full flex-1 min-h-[420px] lg:min-h-[460px] h-full bg-[#D4EBF5] rounded-3xl overflow-hidden border border-[#D5E6F0] shadow-xs select-none transition-all ${
         isFullscreen ? 'fixed inset-4 z-50 shadow-2xl h-auto' : ''
       }`}
     >
-      {/* 1. Top-Right Segmented Pill: [Map icon] Map | [Layers icon] Layers */}
-      <div className="absolute top-4 right-4 z-[1000] flex items-center bg-white rounded-full p-1 border border-[#E2EEF5] shadow-sm">
-        <button
-          onClick={() => setActiveLayerMode('map')}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${
-            activeLayerMode === 'map'
-              ? 'bg-[#0D7377] text-white shadow-2xs'
-              : 'text-[#64748B] hover:text-[#0F2238]'
-          }`}
-        >
-          <MapIcon className="w-3.5 h-3.5" />
-          <span>Map</span>
-        </button>
+      {selectedProfile && (
+        <div className="absolute top-4 left-4 z-[1000] w-64 max-w-[calc(100%-6rem)] bg-white/95 backdrop-blur-sm rounded-xl border border-[#DCE8EE] shadow-sm p-3">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <div className="text-[10px] uppercase tracking-wide text-[#64748B]">Selected ARGO profile</div>
+              <div className="text-sm font-semibold text-[#0F2238]">WMO {selectedProfile.wmo_number}</div>
+            </div>
+            <span className="text-[10px] rounded-md bg-[#E1F5F0] text-[#0D5C52] px-2 py-1 font-semibold">{MODE_LABEL[selectedProfile.data_mode] ?? selectedProfile.data_mode}</span>
+          </div>
+          <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-[#475569]">
+            <span>Cycle</span><strong className="text-[#0F2238]">{selectedProfile.cycle_number}</strong>
+            <span>Latitude</span><strong className="text-[#0F2238]">{fmtLat(selectedProfile.latitude)}</strong>
+            <span>Longitude</span><strong className="text-[#0F2238]">{fmtLon(selectedProfile.longitude)}</strong>
+            <span>Date</span><strong className="text-[#0F2238]">{selectedProfile.profile_time ? selectedProfile.profile_time.split('T')[0] : 'Unknown'}</strong>
+            <span>Position QC</span><strong className="text-[#0F2238]">{selectedProfile.position_qc ?? 'Unknown'}</strong>
+          </div>
+          <button onClick={() => onInspectFloatProfile(selectedProfile.profile_id)} className="mt-3 w-full rounded-lg bg-[#0D7377] hover:bg-[#0B6266] text-white text-xs font-semibold py-2 transition-colors">Inspect profile measurements</button>
+        </div>
+      )}
 
-        <button
-          onClick={() => {
-            setActiveLayerMode('layers');
-            toggleContours();
-          }}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${
-            activeLayerMode === 'layers'
-              ? 'bg-[#0D7377] text-white shadow-2xs'
-              : 'text-[#64748B] hover:text-[#0F2238]'
-          }`}
-          title="Toggle Depth Contours & Bathymetry Layer"
-        >
-          <Layers className="w-3.5 h-3.5" />
-          <span>Layers</span>
-        </button>
-      </div>
-
-      {/* 2. Right-Side Zoom & Tool Rail (Exact Match to Image 2) */}
+      {/* Map navigation controls */}
       <div className="absolute right-4 top-1/2 -translate-y-1/2 z-[1000] bg-white rounded-2xl border border-[#E2EEF5] shadow-sm flex flex-col items-center p-1 gap-1 text-[#475569]">
         {/* Zoom In */}
         <button
@@ -515,109 +452,6 @@ export const OceanMap: React.FC<OceanMapProps> = ({
           <div className="absolute top-0 left-1/2 h-1.5 border-r border-[#475569]" />
         </div>
       </div>
-
-      {/* 4. Bottom-Right Floating Legend Card with Collapse/Expand Toggle Switch */}
-      {isLegendVisible ? (
-        <div className="absolute bottom-5 right-5 z-[1000] bg-white/95 backdrop-blur-md rounded-2xl border border-[#E2EEF5] shadow-sm p-4 min-w-[220px] pointer-events-auto transition-all duration-200 animate-in fade-in zoom-in-95">
-          {/* Legend Header with Title, Info Icon, and Toggle Switch */}
-          <div className="flex items-center justify-between gap-3 pb-2 mb-2 border-b border-slate-100">
-            <span className="text-xs font-bold text-[#0F2238]">
-              ARGO Floats ({profiles.length.toLocaleString()} profiles)
-            </span>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setShowLegendInfo(!showLegendInfo)}
-                className="text-slate-400 hover:text-slate-600 transition-colors p-0.5"
-                title="ARGO profiling float cluster methodology"
-              >
-                <Info className="w-3.5 h-3.5" />
-              </button>
-              {/* Toggle switch to collapse legend */}
-              <button
-                type="button"
-                role="switch"
-                aria-checked={true}
-                onClick={() => setIsLegendVisible(false)}
-                className="relative inline-flex h-4 w-7 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-[#0D7377] transition-colors duration-200 ease-in-out focus:outline-none"
-                title="Collapse map legend"
-              >
-                <span className="sr-only">Toggle map legend</span>
-                <span className="pointer-events-none inline-block h-3 w-3 transform rounded-full bg-white shadow-xs ring-0 transition duration-200 ease-in-out translate-x-3" />
-              </button>
-            </div>
-          </div>
-
-          {/* Legend Rows */}
-          <div className="space-y-2 text-xs text-[#334155]">
-            {/* Row 1: Cluster (number of floats) */}
-            <div className="flex items-center gap-2.5">
-              <div className="w-4 h-4 rounded-full bg-[#0D7377] shrink-0" />
-              <span className="text-xs font-medium text-[#475569]">
-                Cluster (number of floats)
-              </span>
-            </div>
-
-            {/* Row 2: Individual profile (real) */}
-            <div className="flex items-center gap-2.5">
-              <div className="w-2 h-2 rounded-full bg-[#0D7377] shrink-0 ml-1 mr-1" />
-              <span className="text-xs font-medium text-[#475569]">
-                Real Argo profile (R / A / D)
-              </span>
-            </div>
-
-            {/* Row 2b: Synthetic profile */}
-            <div className="flex items-center gap-2.5">
-              <div className="w-2.5 h-2.5 rounded-full bg-white border-2 border-dashed border-orange-600 shrink-0 ml-[3px] mr-[3px]" />
-              <span className="text-xs font-medium text-[#475569]">
-                Synthetic profile (user import)
-              </span>
-            </div>
-
-            {/* Row 3: Depth Contours (m) */}
-            <div className="flex items-center gap-2.5">
-              <div className="w-4 h-0.5 bg-[#0284C7] shrink-0" />
-              <span className="text-xs font-medium text-[#475569]">
-                Depth Contours (m)
-              </span>
-            </div>
-          </div>
-
-          {/* Expandable methodology info */}
-          {showLegendInfo && (
-            <div className="mt-2.5 pt-2 border-t border-slate-100 text-[10px] text-slate-500 leading-relaxed animate-in fade-in duration-150">
-              Clusters count distinct floats in each 10° cell of the loaded profiles (shown when a cell has {CLUSTER_MIN_FLOATS}+ floats). Click a cluster to zoom in.
-            </div>
-          )}
-        </div>
-      ) : (
-        /* Collapsed pill state giving users maximum viewable map area */
-        <div
-          onClick={() => setIsLegendVisible(true)}
-          className="absolute bottom-5 right-5 z-[1000] bg-white/95 backdrop-blur-md rounded-full border border-[#E2EEF5] shadow-sm px-3.5 py-1.5 flex items-center gap-2.5 cursor-pointer hover:bg-white hover:border-[#CBDCE7] transition-all duration-200 pointer-events-auto select-none group"
-          title="Click or toggle to expand map legend"
-        >
-          <span className="text-xs font-semibold text-[#0F2238] flex items-center gap-1.5">
-            <Layers className="w-3.5 h-3.5 text-[#0D7377]" />
-            Legend
-          </span>
-          {/* Toggle Switch to Expand */}
-          <button
-            type="button"
-            role="switch"
-            aria-checked={false}
-            onClick={(e) => {
-              e.stopPropagation();
-              setIsLegendVisible(true);
-            }}
-            className="relative inline-flex h-4 w-7 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-slate-300 group-hover:bg-slate-400 transition-colors duration-200 ease-in-out focus:outline-none"
-            title="Expand map legend"
-          >
-            <span className="sr-only">Toggle map legend</span>
-            <span className="pointer-events-none inline-block h-3 w-3 transform rounded-full bg-white shadow-xs ring-0 transition duration-200 ease-in-out translate-x-0" />
-          </button>
-        </div>
-      )}
 
       {/* Loading / error / empty overlays */}
       {(loading || error || profiles.length === 0) && (
