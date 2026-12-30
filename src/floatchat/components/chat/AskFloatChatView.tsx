@@ -209,14 +209,6 @@ export const AskFloatChatView: React.FC<AskFloatChatViewProps> = ({
               <p className="text-sm text-[#64748B] leading-relaxed max-w-lg mx-auto">
                 Explore real ARGO measurements of temperature, salinity, pressure, float locations and data quality.
               </p>
-              <div className="pt-3 flex flex-wrap justify-center gap-2">
-                {quickPills.slice(0, 3).map((pill) => (
-                  <button key={pill} type="button" onClick={() => handleSuggestedClick(pill)} disabled={isLoading}
-                    className="px-3 py-2 rounded-full text-xs bg-white hover:bg-[#E1F5F0] border border-[#E2EEF5] hover:border-[#B2E4D8] text-[#334155] hover:text-[#0D5C52] transition-colors disabled:opacity-50">
-                    {pill}
-                  </button>
-                ))}
-              </div>
             </div>
           ) : (
             /* Chat Messages Stream */
@@ -338,6 +330,22 @@ export const AskFloatChatView: React.FC<AskFloatChatViewProps> = ({
       {/* 3. Bottom Message Input Bar */}
       <div className="p-4 sm:p-5 pt-3 bg-white border-t border-[#E2EEF5] shrink-0">
         <div className="max-w-4xl mx-auto w-full">
+          <div className="mb-3">
+            <div className="text-[11px] font-semibold text-[#64748B] mb-2">Recommended questions</div>
+            <div className="flex flex-wrap gap-2">
+              {quickPills.slice(0, 3).map((pill) => (
+                <button
+                  key={pill}
+                  type="button"
+                  onClick={() => handleSuggestedClick(pill)}
+                  disabled={isLoading}
+                  className="px-3 py-2 rounded-full text-xs bg-[#F3FAF9] hover:bg-[#E1F5F0] border border-[#D5E9E5] hover:border-[#B2E4D8] text-[#315B59] transition-colors disabled:opacity-50"
+                >
+                  {pill}
+                </button>
+              ))}
+            </div>
+          </div>
           {/* Voice Error Notification */}
           {speechError && (
             <div className="mb-2 p-2 px-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center justify-between animate-in fade-in">
