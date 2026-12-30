@@ -34,6 +34,22 @@ interface AskFloatChatViewProps {
   onNavigateToMap: () => void;
 }
 
+const getMetricRange = (rows: any[], keys: string[]) => {
+  const values = rows
+    .map((row) => {
+      const key = keys.find((candidate) => row?.[candidate] !== undefined && row?.[candidate] !== null);
+      return key ? Number(row[key]) : NaN;
+    })
+    .filter((value) => Number.isFinite(value) && Math.abs(value) < 99990);
+  if (!values.length) return null;
+  return { min: Math.min(...values), max: Math.max(...values) };
+};
+
+const formatRange = (range: { min: number; max: number }, decimals: number, suffix = "") =>
+  range.min === range.max
+    ? `${range.min.toFixed(decimals)}${suffix}`
+    : `${range.min.toFixed(decimals)}–${range.max.toFixed(decimals)}${suffix}`;
+
 export const AskFloatChatView: React.FC<AskFloatChatViewProps> = ({
   messages,
   onSendMessage,
@@ -267,6 +283,34 @@ export const AskFloatChatView: React.FC<AskFloatChatViewProps> = ({
                     <p className="mt-2 text-[11px] text-slate-500">Answered in basic mode (AI service unavailable).</p>
                   )}
 
+                  {/* Concise at-a-glance summary, derived only from returned observations */}
+                  {msg.sender === 'assistant' && !msg.error && msg.rows && msg.rows.length > 0 && (() => {
+                    const temperature = getMetricRange(msg.rows, ['temperature', 'temp']);
+                    const salinity = getMetricRange(msg.rows, ['salinity', 'psal']);
+                    const pressure = getMetricRange(msg.rows, ['pressure', 'pres']);
+                    const metrics = [
+                      temperature && { label: 'Temperature', value: formatRange(temperature, 1, ' °C') },
+                      salinity && { label: 'Salinity', value: formatRange(salinity, 2) },
+                      pressure && { label: 'Depth', value: formatRange(pressure, 0, ' m') },
+                      msg.provenance?.profileCount ? { label: 'Profiles', value: msg.provenance.profileCount.toLocaleString() } : null,
+                      msg.provenance?.floatCount ? { label: 'Floats', value: msg.provenance.floatCount.toLocaleString() } : null,
+                      { label: 'Readings', value: msg.rows.length.toLocaleString() },
+                    ].filter(Boolean) as Array<{ label: string; value: string }>;
+                    return metrics.length ? (
+                      <div className="mt-4 pt-3 border-t border-slate-100">
+                        <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-2">At a glance</div>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                          {metrics.map((metric) => (
+                            <div key={metric.label} className="rounded-xl bg-[#F7FAFC] border border-[#E5EEF2] px-3 py-2">
+                              <div className="text-[10px] text-slate-500">{metric.label}</div>
+                              <div className="text-sm font-semibold text-[#153247] mt-0.5">{metric.value}</div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ) : null;
+                  })()}
+
                   {/* Empty result */}
                   {msg.sender === 'assistant' && !msg.error && msg.rows && msg.rows.length === 0 && (
                     <div className="mt-3 flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-[11px] text-slate-600">
@@ -290,7 +334,7 @@ export const AskFloatChatView: React.FC<AskFloatChatViewProps> = ({
                         className="flex items-center gap-2 px-3.5 py-1.5 bg-[#E1F5F0] hover:bg-[#D0EFE8] text-[#0D5C52] border border-[#B2E4D8] rounded-xl text-xs font-semibold transition-colors shadow-2xs"
                       >
                         <BarChart2 className="w-4 h-4 text-[#0D5C52]" />
-                        <span>View Scientific Plotly Chart</span>
+                        <span>View chart</span>
                       </button>
 
                     </div>
