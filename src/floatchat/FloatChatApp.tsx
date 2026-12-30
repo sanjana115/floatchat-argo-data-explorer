@@ -303,7 +303,7 @@ export default function FloatChatApp() {
               ? 'Explore ARGO observations using natural language.'
               : currentTab === 'anomaly'
               ? 'Inspect real ARGO measurements with your Isolation Forest service.'
-              : 'Visualize floats, profiles and ocean conditions across the Indian Ocean.'
+              : 'Explore global ARGO float locations and oceanographic profiles.'
           }
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
