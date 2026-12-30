@@ -76,7 +76,7 @@ export const FloatExplorerView: React.FC<FloatExplorerViewProps> = ({
             ARGO Float Directory
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Indian Ocean profiling platforms, telemetry status, and cycle records
+            Global profiling platforms, telemetry status, and cycle records
           </p>
         </div>
 
