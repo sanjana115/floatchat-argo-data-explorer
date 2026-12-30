@@ -91,9 +91,7 @@ export default function FloatChatApp() {
         throw new Error((data && data.error) || `HTTP ${res.status}`);
       }
       setProfiles(data);
-      if (data.length > 0 && !selectedProfile) {
-        setSelectedProfile(data[0]);
-      }
+      // Keep the map unselected until the user explicitly clicks a float.
     } catch (err: any) {
       console.error('Failed to fetch profiles:', err);
       setProfilesError(err?.message ?? 'Unknown error');
