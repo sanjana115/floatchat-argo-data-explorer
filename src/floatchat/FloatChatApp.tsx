@@ -291,7 +291,7 @@ export default function FloatChatApp() {
               : currentTab === 'anomaly'
               ? 'ARGO Anomaly Detection'
               : currentTab === 'floats'
-              ? 'ARGO Float Explorer'
+              ? 'Indian Ocean Float Explorer'
               : currentTab === 'queries'
               ? 'Saved Scientific Queries'
               : currentTab === 'about'
@@ -303,7 +303,7 @@ export default function FloatChatApp() {
               ? 'Explore ARGO observations using natural language.'
               : currentTab === 'anomaly'
               ? 'Inspect real ARGO measurements with your Isolation Forest service.'
-              : 'Explore global ARGO float locations and oceanographic profiles.'
+              : 'Visualize floats, profiles and ocean conditions across the Indian Ocean.'
           }
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
@@ -317,7 +317,7 @@ export default function FloatChatApp() {
               {/* 5 Compact Horizontal Metric Cards (Full Width) */}
               <MetricCards stats={stats} loading={statsLoading} error={statsError} onRetry={fetchStats} />
 
-              {/* Main Interactive Global ARGO Map (Full Width) */}
+              {/* Main Interactive Indian Ocean Map (Full Width) */}
               <div className="flex-1 min-h-0 flex flex-col">
                 <OceanMap
                   profiles={filteredProfiles}
