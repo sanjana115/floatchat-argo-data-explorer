@@ -77,7 +77,6 @@ export const Route = createFileRoute("/api/anomaly/predict")({
             total_observations: total,
             anomaly_count: anomalyCount,
             normal_count: total - anomalyCount,
-            model_info: parsedModel.model_info,
             anomaly_percentage: total ? (anomalyCount / total) * 100 : 0,
             results,
             capped: batch.capped,
