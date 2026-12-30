@@ -27,6 +27,10 @@ export interface AnomalyObservation {
   pressure: number;
   temperature: number;
   salinity: number;
+  data_mode?: string | null;
+  pres_qc?: number | null;
+  temp_qc?: number | null;
+  psal_qc?: number | null;
 }
 
 export interface AnomalyModelResult {
