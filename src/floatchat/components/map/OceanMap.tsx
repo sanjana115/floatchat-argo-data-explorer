@@ -13,7 +13,6 @@ import {
   SearchX
 } from 'lucide-react';
 import { ArgoProfile, FloatTrackPoint } from '../../types/argo';
-import { MAP_TYPOGRAPHY_LABELS } from '../../data/indianOceanGeography';
 
 const CLUSTER_CELL_DEG = 10;
 const CLUSTER_MIN_FLOATS = 5;
@@ -97,10 +96,10 @@ export const OceanMap: React.FC<OceanMapProps> = ({
     if (!mapContainerRef.current) return;
     if (mapInstanceRef.current) return;
 
-    // Center on Indian Ocean as shown in Image 2
+    // Start with a global view so observations in every ocean basin are visible.
     const map = L.map(mapContainerRef.current, {
-      center: [2.0, 78.0],
-      zoom: 4,
+      center: [15, 0],
+      zoom: 2,
       minZoom: 2,
       maxZoom: 9,
       zoomControl: false,
@@ -112,55 +111,14 @@ export const OceanMap: React.FC<OceanMapProps> = ({
       wheelPxPerZoomLevel: 100,
     });
 
-    // Clean Esri Ocean Basemap with authentic bathymetry and coastlines
+    // Global street basemap: coastlines and geography without bathymetry
     L.tileLayer(
-      'https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{z}/{y}/{x}',
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
       {
         maxZoom: 13,
         opacity: 0.85,
       }
     ).addTo(map);
-
-    // Map Typography Labels (INDIA, AUSTRALIA, ARABIAN SEA, BAY OF BENGAL, INDIAN OCEAN)
-    const typoGroup = L.layerGroup().addTo(map);
-
-    MAP_TYPOGRAPHY_LABELS.forEach((lbl) => {
-      let labelHtml = '';
-      let size: [number, number] = [120, 30];
-
-      if (lbl.type === 'land') {
-        // Crisp Land Label (INDIA, AUSTRALIA)
-        labelHtml = `
-          <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.16em; color: #334155; text-align: center; pointer-events: none;">
-            ${lbl.text}
-          </div>
-        `;
-      } else if (lbl.type === 'sea') {
-        // Arabian Sea / Bay of Bengal
-        labelHtml = `
-          <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: #0369A1; text-align: center; line-height: 1.3; pointer-events: none; opacity: 0.85;">
-            ${lbl.text.replace('\n', '<br/>')}
-          </div>
-        `;
-      } else if (lbl.type === 'ocean') {
-        // Wide-spaced INDIAN OCEAN label
-        size = [240, 40];
-        labelHtml = `
-          <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 13px; font-weight: 800; letter-spacing: 0.35em; color: #0369A1; text-align: center; line-height: 1.4; pointer-events: none; opacity: 0.85;">
-            ${lbl.text.replace('\n', '<br/>')}
-          </div>
-        `;
-      }
-
-      const typoIcon = L.divIcon({
-        className: 'ocean-typo-label',
-        html: labelHtml,
-        iconSize: size,
-        iconAnchor: [size[0] / 2, size[1] / 2],
-      });
-      const typoMarker = L.marker([lbl.lat, lbl.lon], { icon: typoIcon, interactive: false });
-      typoGroup.addLayer(typoMarker);
-    });
 
     // 4. Clusters & Float Markers Layer
     const clusterGroup = L.layerGroup().addTo(map);
@@ -229,7 +187,7 @@ export const OceanMap: React.FC<OceanMapProps> = ({
           <strong style="color: #0D7377;">${c.count} floats · ${c.profiles} profiles</strong><br/>
           <span>${c.region}</span><br/>
           ${c.synthetic ? `<span style="color:#C2410C;font-weight:600;">${c.synthetic} synthetic profile${c.synthetic === 1 ? '' : 's'}</span><br/>` : ''}
-          <span style="font-size: 10px; color: #64748B;">Click to zoom into basin</span>
+          <span style="font-size: 10px; color: #64748B;">Click to zoom into this area</span>
         </div>`,
         { direction: 'top', offset: [0, -innerSize / 2] }
       );
@@ -364,7 +322,7 @@ export const OceanMap: React.FC<OceanMapProps> = ({
   };
 
   const handleRecenter = () => {
-    mapInstanceRef.current?.flyTo([2.0, 78.0], 4, { duration: 1 });
+    mapInstanceRef.current?.flyTo([15, 0], 2, { duration: 1 });
     onSelectBasin('all');
   };
 
@@ -421,7 +379,7 @@ export const OceanMap: React.FC<OceanMapProps> = ({
         <button
           onClick={handleRecenter}
           className="p-2 hover:bg-[#F3FAF9] hover:text-[#0D7377] rounded-xl transition-colors"
-          title="Center Indian Ocean View"
+          title="Global View"
         >
           <Crosshair className="w-4 h-4" />
         </button>
