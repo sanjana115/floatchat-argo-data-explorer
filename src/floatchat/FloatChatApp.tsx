@@ -432,7 +432,7 @@ export default function FloatChatApp() {
 
       {/* Plotly Chart Modal when user clicks "View Scientific Plotly Chart" */}
       {chartState.isOpen && (
-        <div className="fixed inset-0 z-50 bg-[#0F172A]/40 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[2000] bg-[#0F172A]/40 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl p-5 max-w-4xl w-full max-h-[90vh] overflow-hidden shadow-2xl border border-[#CBDCE7]">
             <OceanChart
               dataRows={chartState.dataRows}
