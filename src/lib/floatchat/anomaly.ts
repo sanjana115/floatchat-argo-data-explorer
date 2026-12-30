@@ -41,10 +41,18 @@ export interface AnomalyModelResult {
   anomaly_score: number;
 }
 
+export interface AnomalyModelInfo {
+  algorithm: string;
+  contamination: string | number;
+  n_estimators?: number;
+  features: string[];
+}
+
 export interface AnomalyModelResponse {
   total_observations: number;
   anomaly_count: number;
   normal_count: number;
+  model_info?: AnomalyModelInfo;
   results: AnomalyModelResult[];
 }
 
@@ -221,6 +229,21 @@ export function parseAnomalyResponse(value: unknown, expectedCount: number): Ano
   const anomalies = input["anomaly_count"];
   const normals = input["normal_count"];
   const rawResults = input["results"];
+  const rawInfo = input["model_info"];
+  let modelInfo: AnomalyModelInfo | undefined;
+  if (rawInfo && typeof rawInfo === "object" && !Array.isArray(rawInfo)) {
+    const info = rawInfo as Record<string, unknown>;
+    if (typeof info["algorithm"] === "string" &&
+      (typeof info["contamination"] === "string" || typeof info["contamination"] === "number") &&
+      Array.isArray(info["features"]) && info["features"].every((feature) => typeof feature === "string")) {
+      modelInfo = {
+        algorithm: info["algorithm"],
+        contamination: info["contamination"],
+        ...(typeof info["n_estimators"] === "number" ? { n_estimators: info["n_estimators"] } : {}),
+        features: info["features"] as string[],
+      };
+    }
+  }
   if (
     !Number.isInteger(total) || !Number.isInteger(anomalies) || !Number.isInteger(normals) ||
     typeof total !== "number" || typeof anomalies !== "number" || typeof normals !== "number" ||
@@ -252,7 +275,7 @@ export function parseAnomalyResponse(value: unknown, expectedCount: number): Ano
   if (results.filter((result) => result.prediction === "Anomaly").length !== anomalies) {
     throw new Error("The anomaly service counts did not match its result rows.");
   }
-  return { total_observations: total, anomaly_count: anomalies, normal_count: normals, results };
+  return { total_observations: total, anomaly_count: anomalies, normal_count: normals, model_info: modelInfo, results };
 }
 
 export function matchAnomalyResults(
