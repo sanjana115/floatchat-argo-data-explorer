@@ -244,6 +244,10 @@ export async function getAnomalyObservations(filters: AnomalyObservationFilters)
           pressure: measurement.pressure,
           temperature: measurement.temperature,
           salinity: measurement.salinity,
+          data_mode: meta.data_mode,
+          pres_qc: measurement.pres_qc,
+          temp_qc: measurement.temp_qc,
+          psal_qc: measurement.psal_qc,
         });
         if (observations.length >= targetCount) break;
       }
