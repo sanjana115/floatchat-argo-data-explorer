@@ -90,18 +90,18 @@ export function AnomalyDetectionView({ profiles, profilesLoading, profilesError 
           </div>
           <div>
             <h2 className="font-semibold text-[#0F2238]">Isolation Forest anomaly detection</h2>
-            <p className="mt-1 text-sm text-slate-500">Find statistically unusual pressure, temperature and salinity readings in real ARGO R-mode profiles.</p>
+            <p className="mt-1 text-sm text-slate-500">Screen real ARGO R-mode measurements for unusual combinations of pressure, temperature and salinity.</p>
           </div>
         </div>
 
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
           <button type="button" onClick={() => { setMode("selected"); setResult(null); setError(""); }} className={`rounded-xl border p-4 text-left transition ${mode === "selected" ? "border-teal-500 bg-teal-50 ring-1 ring-teal-500" : "border-slate-200 hover:border-slate-300"}`}>
-            <span className="block text-sm font-semibold text-slate-900">Selected analysis</span>
-            <span className="mt-1 block text-xs text-slate-500">Focus on a float, cycle or date range.</span>
+            <span className="block text-sm font-semibold text-slate-900">Filter observations</span>
+            <span className="mt-1 block text-xs text-slate-500">Choose a float, cycle or date range.</span>
           </button>
           <button type="button" onClick={() => { setMode("dataset"); setResult(null); setError(""); }} className={`rounded-xl border p-4 text-left transition ${mode === "dataset" ? "border-teal-500 bg-teal-50 ring-1 ring-teal-500" : "border-slate-200 hover:border-slate-300"}`}>
-            <span className="block text-sm font-semibold text-slate-900">Broad dataset scan</span>
-            <span className="mt-1 block text-xs text-slate-500">Scan up to 5,000 eligible observations across real R-mode profiles.</span>
+            <span className="block text-sm font-semibold text-slate-900">Scan a sample of the dataset</span>
+            <span className="mt-1 block text-xs text-slate-500">Run anomaly detection on a selected number of eligible R-mode observations.</span>
           </button>
         </div>
 
@@ -125,7 +125,7 @@ export function AnomalyDetectionView({ profiles, profilesLoading, profilesError 
           </div>
         ) : (
           <div className="mt-4 rounded-xl border border-sky-100 bg-sky-50 p-3 text-xs leading-relaxed text-sky-900">
-            This first version scans up to 5,000 eligible observations. It does not yet claim to process every eligible row in the database; full-dataset pagination is still to be added.
+            This scan is limited to the number of eligible observations selected below. Results may not represent the entire database.
             <label className="mt-3 block font-medium">Maximum observations
               <select value={limit} onChange={(e) => setLimit(Number(e.target.value))} className="ml-2 rounded-lg border border-sky-200 bg-white px-2 py-1 text-sm">
                 <option value={500}>500</option><option value={1000}>1,000</option><option value={2500}>2,500</option><option value={5000}>5,000</option>
@@ -158,12 +158,12 @@ export function AnomalyDetectionView({ profiles, profilesLoading, profilesError 
           {result.capped && <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900"><AlertTriangle className="mr-1 inline h-4 w-4" />The scan reached its configured limit. These results are partial, not a complete dataset analysis.</div>}
           <section className="overflow-hidden rounded-2xl border border-[#D7E8F0] bg-white shadow-sm">
             <div className="flex items-center justify-between border-b border-slate-100 p-4">
-              <div><h3 className="font-semibold text-[#0F2238]">Detected anomalous observations</h3><p className="text-xs text-slate-500">Showing up to 200 anomaly rows, ordered by anomaly score.</p></div>
+              <div><h3 className="font-semibold text-[#0F2238]">Flagged observations</h3><p className="text-xs text-slate-500">Observations identified by the Isolation Forest model, ordered by model score.</p></div>
               <CheckCircle2 className="h-5 w-5 text-teal-600" />
             </div>
-            {result.results.some((row) => row.prediction === "Anomaly") ? <div className="overflow-x-auto"><table className="w-full min-w-[850px] text-left text-xs"><thead className="bg-slate-50 text-slate-500"><tr>{["Float","Cycle","Date","PRES","TEMP","PSAL","Anomaly score","Profile"].map((h) => <th key={h} className="px-3 py-3 font-semibold">{h}</th>)}</tr></thead><tbody>{result.results.filter((row) => row.prediction === "Anomaly").slice(0, 200).map((row) => <tr key={row.measurement_id} className="border-t border-slate-100 hover:bg-slate-50"><td className="px-3 py-2 font-medium">{row.float_id}</td><td className="px-3 py-2">{row.cycle_number}</td><td className="px-3 py-2">{row.profile_time?.slice(0, 10) ?? "—"}</td><td className="px-3 py-2 tabular-nums">{row.PRES.toFixed(2)}</td><td className="px-3 py-2 tabular-nums">{row.TEMP.toFixed(3)}</td><td className="px-3 py-2 tabular-nums">{row.PSAL.toFixed(3)}</td><td className="px-3 py-2 tabular-nums text-rose-700">{row.anomaly_score.toFixed(5)}</td><td className="px-3 py-2">{row.profile_id}</td></tr>)}</tbody></table></div> : <div className="p-5 text-sm text-slate-600"><Search className="mr-2 inline h-4 w-4" />{result.total_observations === 0 ? `No eligible measurements found. Float profiles found: ${result.matching_float_profile_count ?? 0} (${Object.entries(result.matching_float_profile_modes ?? {}).map(([mode, count]) => `${mode}: ${count}`).join(", ") || "no mode data"}). Available cycles: ${(result.available_cycle_numbers ?? []).join(", ") || "none"}.` : "No anomalous observations were detected in this scan."}</div>}
+            {result.results.some((row) => row.prediction === "Anomaly") ? <div className="overflow-x-auto"><table className="w-full min-w-[850px] text-left text-xs"><thead className="bg-slate-50 text-slate-500"><tr>{["Float","Cycle","Date","PRES","TEMP","PSAL","Model score","Profile"].map((h) => <th key={h} className="px-3 py-3 font-semibold">{h}</th>)}</tr></thead><tbody>{result.results.filter((row) => row.prediction === "Anomaly").slice(0, 200).map((row) => <tr key={row.measurement_id} className="border-t border-slate-100 hover:bg-slate-50"><td className="px-3 py-2 font-medium">{row.float_id}</td><td className="px-3 py-2">{row.cycle_number}</td><td className="px-3 py-2">{row.profile_time?.slice(0, 10) ?? "—"}</td><td className="px-3 py-2 tabular-nums">{row.PRES.toFixed(2)}</td><td className="px-3 py-2 tabular-nums">{row.TEMP.toFixed(3)}</td><td className="px-3 py-2 tabular-nums">{row.PSAL.toFixed(3)}</td><td className="px-3 py-2 tabular-nums text-rose-700">{row.anomaly_score.toFixed(5)}</td><td className="px-3 py-2">{row.profile_id}</td></tr>)}</tbody></table></div> : <div className="p-5 text-sm text-slate-600"><Search className="mr-2 inline h-4 w-4" />{result.total_observations === 0 ? `No eligible measurements found. Float profiles found: ${result.matching_float_profile_count ?? 0} (${Object.entries(result.matching_float_profile_modes ?? {}).map(([mode, count]) => `${mode}: ${count}`).join(", ") || "no mode data"}). Available cycles: ${(result.available_cycle_numbers ?? []).join(", ") || "none"}.` : "No anomalous observations were detected in this scan."}</div>}
           </section>
-          <p className="text-xs text-slate-500">An anomaly is a statistically unusual combination of PRES, TEMP and PSAL according to the trained model. It is not, by itself, proof of a sensor fault or ocean event.</p>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-600"><span className="font-semibold text-slate-800">How to read these results:</span> The model flags statistically unusual combinations of pressure (PRES), temperature (TEMP) and salinity (PSAL). The model score is not a probability. A flagged observation is not automatically a sensor fault or a confirmed ocean event; it should be reviewed in context.</div>
         </>
       )}
     </div>
