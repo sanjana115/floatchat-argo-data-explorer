@@ -385,12 +385,6 @@ export default function FloatChatApp() {
               profiles={profiles}
               profilesLoading={profilesLoading}
               profilesError={profilesError}
-              onOpenProfileChart={(rows, title) => setChartState({
-                isOpen: true,
-                dataRows: rows,
-                chartType: "temp_depth",
-                title,
-              })}
             />
           )}
 
