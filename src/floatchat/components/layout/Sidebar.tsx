@@ -385,13 +385,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           {/* Swimming Little Fish (Soft Cyan) */}
           <g fill="#7CCEDC" opacity="0.85">
-            {/* Fish 1 */}
-            <path d="M175 48 C 179 45, 187 45, 191 48 C 187 51, 179 51, 175 48 Z" />
-            <polygon points="175,48 171,44 171,52" />
-            
-            {/* Fish 2 (smaller) */}
-            <path d="M148 56 C 151 54, 157 54, 160 56 C 157 58, 151 58, 148 56 Z" />
-            <polygon points="148,56 145,53 145,59" />
+            {/* Fish 1 gently swims across the water */}
+            <g>
+              <animateTransform attributeName="transform" type="translate" values="0 0; 14 -2; 28 0; 14 2; 0 0" dur="8s" repeatCount="indefinite" />
+              <path d="M175 48 C 179 45, 187 45, 191 48 C 187 51, 179 51, 175 48 Z" />
+              <polygon points="175,48 171,44 171,52" />
+            </g>
+
+            {/* Smaller fish follows at a slower pace */}
+            <g>
+              <animateTransform attributeName="transform" type="translate" values="0 0; 10 1; 20 0; 10 -1; 0 0" dur="6s" repeatCount="indefinite" />
+              <path d="M148 56 C 151 54, 157 54, 160 56 C 157 58, 151 58, 148 56 Z" />
+              <polygon points="148,56 145,53 145,59" />
+            </g>
           </g>
         </svg>
       </div>
