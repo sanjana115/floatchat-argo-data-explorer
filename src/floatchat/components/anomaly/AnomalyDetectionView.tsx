@@ -22,6 +22,7 @@ interface ResultRow {
   psal_qc?: number | null;
 }
 interface Result {
+  model_info?: { algorithm: string; contamination: string | number; n_estimators?: number; features: string[] };
   total_observations: number;
   anomaly_count: number;
   normal_count: number;
@@ -171,6 +172,17 @@ export function AnomalyDetectionView({ profiles, profilesLoading, profilesError,
 
       {result && (
         <>
+          {result.model_info && (
+            <section className="rounded-xl border border-[#D7E8F0] bg-white p-4 shadow-sm">
+              <h3 className="text-sm font-semibold text-[#0F2238]">Model configuration</h3>
+              <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2 text-xs text-slate-600">
+                <span><strong className="text-slate-800">Algorithm:</strong> {result.model_info.algorithm}</span>
+                <span><strong className="text-slate-800">Contamination:</strong> {String(result.model_info.contamination)}</span>
+                {result.model_info.n_estimators !== undefined && <span><strong className="text-slate-800">Estimators:</strong> {result.model_info.n_estimators}</span>}
+                <span><strong className="text-slate-800">Features:</strong> {result.model_info.features.join(", ")}</span>
+              </div>
+            </section>
+          )}
           <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             {[
               ["Analysed observations", result.total_observations.toLocaleString()],
