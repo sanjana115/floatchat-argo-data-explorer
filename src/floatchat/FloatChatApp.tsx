@@ -5,7 +5,6 @@ import { MetricCards } from './components/dashboard/MetricCards';
 import { OceanMap } from './components/map/OceanMap';
 import { AskFloatChatView } from './components/chat/AskFloatChatView';
 import { OceanChart, type ChartType } from './components/charts/OceanChart';
-import { AnalyticsView } from './components/analytics/AnalyticsView';
 import { FloatExplorerView } from './components/floats/FloatExplorerView';
 import { SavedQueriesView } from './components/views/SavedQueriesView';
 import { AboutDocsView } from './components/views/AboutDocsView';
@@ -286,8 +285,6 @@ export default function FloatChatApp() {
               ? 'Explore ARGO Observations'
               : currentTab === 'chat'
               ? 'Ask FloatChat AI'
-              : currentTab === 'analytics'
-              ? 'ARGO Fleet Analytics & Telemetry'
               : currentTab === 'anomaly'
               ? 'ARGO Anomaly Detection'
               : currentTab === 'floats'
@@ -370,18 +367,6 @@ export default function FloatChatApp() {
             />
           )}
 
-          {currentTab === 'analytics' && (
-            <AnalyticsView
-              stats={stats}
-              loading={statsLoading}
-              error={statsError}
-              onRetry={fetchStats}
-              onRunQuery={(q) => {
-                setCurrentTab('chat');
-                handleSendMessage(q);
-              }}
-            />
-          )}
 
           {currentTab === 'anomaly' && (
             <AnomalyDetectionView
