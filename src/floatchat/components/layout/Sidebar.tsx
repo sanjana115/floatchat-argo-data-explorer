@@ -1,5 +1,5 @@
 import React from 'react';
-import { Map, MessageSquare, Activity, Bookmark, Info, Settings } from 'lucide-react';
+import { Map, MessageSquare, Activity } from 'lucide-react';
 
 export type NavTab = 'explore' | 'chat' | 'anomaly' | 'history' | 'queries' | 'about' | 'settings';
 
@@ -14,12 +14,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onTabChange }) => 
     { id: 'chat' as NavTab, label: 'Ask FloatChat', icon: MessageSquare },
     { id: 'anomaly' as NavTab, label: 'Anomaly detection', icon: Activity },
   ];
-  const secondary = [
-    { id: 'queries' as NavTab, label: 'Saved queries', icon: Bookmark },
-    { id: 'about' as NavTab, label: 'About', icon: Info },
-    { id: 'settings' as NavTab, label: 'Settings', icon: Settings },
-  ];
-
   const renderItem = (item: typeof primary[number]) => {
     const Icon = item.icon;
     const active = currentTab === item.id || (item.id === 'chat' && currentTab === 'history');
@@ -40,9 +34,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onTabChange }) => 
       </div>
       <nav className="flex-1 px-3 py-4 space-y-1">
         {primary.map(renderItem)}
-        <div className="border-t border-slate-100 mt-4 pt-4 space-y-1">
-          {secondary.map(renderItem)}
-        </div>
       </nav>
       <div className="px-5 py-3 border-t border-slate-100 text-[11px] text-slate-400">
         Indian Ocean · ARGO observations
